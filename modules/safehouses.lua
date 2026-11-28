@@ -1,4 +1,5 @@
--- safehouses: a glowing circle you can rest at (press E).
+-- safehouses: a glowing circle you can rest at (press E) and a wardrobe (H). they are free for everyone.
+-- places you rent or own, with a stash, are in modules/places.lua.
 -- resting fills health and armor and clears your wanted level.
 -- make one with /setsafehouse and teleport back with /home.
 
@@ -52,6 +53,8 @@ local function rest()
     FrameOS.notify('Rested and saved')
 end
 
+FrameOS.rest = rest   -- the places you rent or own use the same resting (modules/places.lua)
+
 -- moves you (and your car if you're in one)
 local function goTo(spot)
     local ped = PlayerPedId()
@@ -82,11 +85,9 @@ CreateThread(function()
 
                 if dist < 1.5 then
                     -- ~INPUT_CONTEXT~ turns into the E key icon
-                    FrameOS.help('Press ~INPUT_CONTEXT~ to rest at ' .. name .. ', ~INPUT_DETONATE~ for the stash, H for the wardrobe')
+                    FrameOS.help('Press ~INPUT_CONTEXT~ to rest at ' .. name .. ', H for the wardrobe')
                     if IsControlJustPressed(0, 38) then   -- 38 is the E key
                         rest()
-                    elseif IsControlJustPressed(0, 47) and FrameOS.openStorage then   -- 47 is the G key
-                        FrameOS.openStorage('stash', name)
                     elseif IsControlJustPressed(0, 74) and FrameOS.openSafehouseWardrobe then   -- 74 is the H key
                         FrameOS.openSafehouseWardrobe(name)
                     end

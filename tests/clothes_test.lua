@@ -6,7 +6,7 @@ local function check(c, m) if c then say('ok   ' .. m) else say('FAIL ' .. m); f
 
 Config = {}
 local function run(f) local fn, e = loadfile(f); if not fn then error(e) end; return fn() end
-run('config.lua'); run('data/character.lua'); run('data/clothes.lua')
+run('config.lua'); run('data/character.lua'); run('data/clothes.lua'); run('data/places.lua')
 Config.testCommands = true
 
 -- ---------------------------------------------------------- the pretend game
@@ -24,6 +24,7 @@ local at = { x = 0, y = 0, z = 0 }
 function PlayerPedId() return 100 end
 function GetEntityCoords() return vector3(at.x, at.y, at.z) end
 function DrawMarker() end
+function SetBlipColour() end
 local animsPlayed = {}
 function HasAnimDictLoaded() return true end
 function RequestAnimDict() end
@@ -77,7 +78,7 @@ FrameOS.data = { character = {
     look = { mother = 21, father = 0, shapeMix = 0.5, skinMix = 0.5, features = {}, overlays = {}, hair = { style = 1, color = 2, highlight = 3 }, eyes = 0 },
     outfit = { parts = { { id = 11, drawable = 11, texture = 0 } }, props = {} } }, wardrobe = {} }
 FrameOS.loaded = true
-run('modules/clothes.lua')
+run('modules/clothes.lua'); run('modules/places.lua')
 
 local function frames(n) for _ = 1, n do for _, co in ipairs(threads) do if coroutine.status(co) ~= 'dead' then assert(coroutine.resume(co)) end end end end
 local function tap(control) justPressed[control] = true; frames(1); justPressed[control] = nil; frames(4) end
@@ -142,6 +143,24 @@ check(r.name == 'wardrobe' and r[1] == 'spot' and r[2] == 1 and r[3] == 'save' a
 tap(BACK); tap(BACK)
 frames(10)
 check(FrameOS.uiHidden == false, 'the wardrobe closes')
+
+-- a place you do not own: E opens the menu with the price, Enter on the first row rents it
+local door = Config.places.motel1
+at = { x = door.x, y = door.y, z = door.z }
+frames(5); tap(E); frames(60)
+check(FrameOS.uiHidden == true, 'E at a place opens its menu')
+tap(ENTER)
+check(requests[#requests].name == 'placeBuy' and requests[#requests][1] == 'motel1', 'the first row rents it')
+tap(BACK); frames(10)
+check(FrameOS.uiHidden == false, 'the place menu closes')
+FrameOS.data.places = { motel1 = { kind = 'rent', paidUntil = 100 + 3 * 86400 } }
+FrameOS.data.now = 100
+frames(600); at = { x = door.x, y = door.y, z = door.z }
+frames(5); tap(E); frames(60)
+tap(DOWN); tap(DOWN); tap(ENTER)   -- Wardrobe
+frames(10)
+check(FrameOS.uiHidden == true, 'an owned place opens the wardrobe from its menu')
+tap(BACK); tap(BACK); frames(10)
 
 -- the safehouse key
 CreateThread(function() FrameOS.openSafehouseWardrobe('beach') end)

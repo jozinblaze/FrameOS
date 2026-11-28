@@ -128,8 +128,9 @@ local function defaults()
         needs = { hunger = 100, thirst = 100 },   -- 0 to 100, see server/needs.lua
         -- character = nil until the creator is finished, see server/character.lua
         wardrobe = {},     -- saved outfits: a list of { slot, name, outfit }, see server/clothes.lua
+        places = {},       -- motel rooms, apartments and houses you rent or own, see server/places.lua
         owned = {},        -- the cars you own
-        storage = {},      -- container id -> items (car trunks and gloveboxes by plate, safehouse stashes)
+        storage = {},      -- container id -> items (car trunks and gloveboxes by plate, place stashes)
         nextCarId = 1,
         jobrep = {},       -- job id -> reputation
         imported = false,  -- true once the old saves from your own computer were copied up

@@ -1,7 +1,7 @@
 -- storage: containers. a container is a list of "item name -> how many" kept in your save file
 -- under d.storage[id]. the id says what it is:
 --     trunk:<plate>   a car's trunk       glove:<plate>   a car's glovebox
---     stash:<name>    a safehouse stash
+--     stash:<name>    a place stash (a motel room, apartment or house)
 -- your bag (d.bag) works the same way, so moving things is just taking from one list and
 -- adding to the other, after the server checked who you are, where you are and the weight.
 -- sizes are in data/storage.lua. nothing is ever deleted or filtered on load, an item that
@@ -52,15 +52,15 @@ local function resolve(source, d, kind, ref)
         end
         return kind .. ':' .. ref, size, label
     elseif kind == 'stash' then
-        local house = Config.safehouses[ref]
-        if house then
-            if not near(source, house.x, house.y, house.z, 8.0) then
-                return nil, 'You are too far from the stash'
-            end
-        elseif not (Config.testCommands and FrameOS.isAdmin(source)) then
-            return nil, 'Unknown safehouse'
+        -- a stash belongs to a place you rent or own (server/places.lua), and you must be at its door
+        local place = Config.places[ref]
+        if not place then
+            return nil, 'Unknown place'
         end
-        return 'stash:' .. ref, Config.stashWeight, ref .. ' stash'
+        if not FrameOS.canUsePlace(source, d, ref, 8.0) then
+            return nil, 'You do not have access to this stash'
+        end
+        return 'stash:' .. ref, place.stash or Config.stashWeight, place.name .. ' stash'
     end
     return nil, 'Bad request'
 end

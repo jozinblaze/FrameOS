@@ -2,6 +2,15 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.13.0 - Places you rent or own
+- Places you rent or own. Motel rooms (weekly rent) and houses (bought once) from the new data/places.lua. Walk into the circle and press E: a menu shows the price, and once it is yours it offers Rest and save, Stash, Wardrobe, Rent paid for and Give it up. Map icons are yellow while a place is free and green once it is yours
+- THE PLACES ARE PLACEHOLDERS (3 motel rooms next to your motel door, 4 houses and apartments). Replace their coordinates with your real doors and change the prices in data/places.lua. There are no interiors, the door spot is the whole place
+- Rent: the first week is paid in cash when you rent. After that it is taken from your bank by itself every Config.placeRentDays (7) real days, also while you are offline. If the bank cannot pay, the place is locked (no stash, no wardrobe, no rest) until you pay at the door; nothing in the stash is lost. You are warned at spawn when rent is due within a day or a place is locked
+- Giving up needs an empty stash. A bought place pays back half the price (Config.placeRefund), a rented one nothing. Config.placesMax (4) is the most places one player can have
+- The stash is now per place and per owner (new server/places.lua, the stash check in server/storage.lua). The shared safehouse stash (G at the safehouse circle) is gone; the safehouse circle keeps its free rest and wardrobe. Things you put in the old shared stash stay in your save file but can no longer be opened
+- The wardrobe works at your places too (server kind 'place'). New FrameOS.openWardrobe(kind, ref) and FrameOS.rest for other modules
+- tests: renting, buying, rent taken from the bank, locking after missed rent, paying to unlock, giving up, the limit, other players locked out, the place menu
+
 ## 1.12.2 - Looping store animations, barber idle
 - Barber idle is now the game's standing impatient scenario (no prop in the hands), with the tattoo shop wait as a backup. Both are listed in data/clothes.lua (Config.clothesAnims barber and barber2), and you can use any scenario or animation from your emote list there
 - Clothing store animations now repeat until you change to another slot or leave, instead of playing once. Female characters use the female clothing animations (names ending in F in Config.clothesAnims)

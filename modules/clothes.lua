@@ -438,6 +438,12 @@ CreateThread(function()
 end)
 
 -- H at a safehouse opens the wardrobe there (the E and G keys are in safehouses.lua)
+FrameOS.openWardrobe = function(kind, ref)
+    if not busy then
+        openWardrobe(kind, ref)
+    end
+end
+
 FrameOS.openSafehouseWardrobe = function(name)
     if not busy then
         openWardrobe('safehouse', name)

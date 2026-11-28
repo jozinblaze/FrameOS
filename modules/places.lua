@@ -1,0 +1,171 @@
+-- places: motel rooms, apartments and houses you rent or buy (the list is in data/places.lua, the rules
+-- are checked in server/places.lua). walk into a circle and press E:
+--   not yours   a menu with the price: rent it or buy it
+--   yours       rest, open your stash, your wardrobe, pay rent early (rents), give it up
+-- a place whose rent could not be paid is locked until you pay, nothing in it is lost.
+-- the menu itself (rows and controls) is in modules/menu.lua.
+
+local M = FrameOS.menu
+
+local function money(n)
+    return FrameOS.formatMoney and FrameOS.formatMoney(n) or ('$' .. n)
+end
+
+-- the pushed state of one place: nil when it is not yours, else { kind, paidUntil, locked }
+local function mine(id)
+    return FrameOS.data.places and FrameOS.data.places[id]
+end
+
+local function daysLeft(state)
+    if not state.paidUntil then return nil end
+    local now = FrameOS.data.now or state.paidUntil
+    return math.max(0, math.ceil((state.paidUntil - now) / 86400))
+end
+
+local busy = false
+
+-- the menu for one place. what you pick is done after the menu closes (rest and stash have screens of their own).
+local function openPlace(id)
+    local place = Config.places[id]
+    busy = true
+    local ped = PlayerPedId()
+    FreezeEntityPosition(ped, true)
+
+    local result = nil     -- 'rest', 'stash', 'wardrobe'
+    local leave = false
+    local function row(label, text, fn)
+        return { label = label, text = function() return text or '' end, enter = fn }
+    end
+
+    local pages = { main = { title = place.name, build = function()
+        local state = mine(id)
+        local rows = {}
+        if not state then
+            if place.kind == 'rent' then
+                table.insert(rows, row('Rent it', money(place.rent) .. ' a week', function()
+                    if FrameOS.request('placeBuy', id) then
+                        FrameOS.notify('You rent ' .. place.name)
+                    end
+                end))
+            else
+                table.insert(rows, row('Buy it', money(place.price), function()
+                    if FrameOS.request('placeBuy', id) then
+                        FrameOS.notify('You bought ' .. place.name)
+                    end
+                end))
+            end
+            table.insert(rows, row('Stash', place.stash .. ' kg'))
+        elseif state.locked then
+            table.insert(rows, row('Pay the rent', money(place.rent), function()
+                if FrameOS.request('placePay', id) then
+                    FrameOS.notify('Rent paid')
+                end
+            end))
+        else
+            table.insert(rows, row('Rest and save', nil, function() result = 'rest'; leave = true end))
+            table.insert(rows, row('Stash', place.stash .. ' kg', function() result = 'stash'; leave = true end))
+            table.insert(rows, row('Wardrobe', nil, function() result = 'wardrobe'; leave = true end))
+            if state.kind == 'rent' then
+                local days = daysLeft(state)
+                table.insert(rows, row('Rent paid for', days .. (days == 1 and ' day' or ' days') .. '  (taken from your bank)'))
+            end
+        end
+        if state then
+            local text = state.kind == 'own' and ('back ' .. money(math.floor((place.price or 0) * Config.placeRefund))) or ''
+            table.insert(rows, row('Give it up', text, function()
+                if FrameOS.request('placeLeave', id) then
+                    FrameOS.notify('You gave up ' .. place.name)
+                end
+            end))
+        end
+        return rows
+    end } }
+
+    FrameOS.uiHidden = true
+    local ok, err = pcall(M.run, {
+        pages = pages,
+        finished = function() return leave end,
+        root = function() leave = true end,
+    })
+    FrameOS.uiHidden = false
+    FreezeEntityPosition(PlayerPedId(), false)
+    busy = false
+    if not ok then
+        print('[FrameOS] place menu error: ' .. tostring(err))
+        return
+    end
+    if result == 'rest' and FrameOS.rest then
+        if FrameOS.request('placeStatus') then FrameOS.rest() end
+    elseif result == 'stash' and FrameOS.openStorage then
+        FrameOS.openStorage('stash', id)
+    elseif result == 'wardrobe' and FrameOS.openWardrobe then
+        FrameOS.openWardrobe('place', id)
+    end
+end
+
+-- ---------------------------------------------------------------- map icons and circles
+
+local blips = {}
+for id, place in pairs(Config.places) do
+    local b = FrameOS.addBlip(place.x, place.y, place.z, Config.placeBlip.sprite, Config.placeBlip.free, place.name)
+    if b then blips[id] = b end
+end
+
+local function recolor()
+    for id, b in pairs(blips) do
+        SetBlipColour(b, mine(id) and Config.placeBlip.mine or Config.placeBlip.free)
+    end
+end
+
+CreateThread(function()
+    local nextBlips = 0
+    while true do
+        local sleep = 500
+        if not busy and FrameOS.loaded then
+            if GetGameTimer() > nextBlips then
+                nextBlips = GetGameTimer() + 5000
+                recolor()
+            end
+            local coords = GetEntityCoords(PlayerPedId())
+            for id, place in pairs(Config.places) do
+                local dist = #(coords - vector3(place.x, place.y, place.z))
+                if dist < 25.0 then
+                    sleep = 0
+                    local owned = mine(id)
+                    local color = owned and { 80, 220, 120 } or { 255, 200, 80 }
+                    DrawMarker(1, place.x, place.y, place.z - 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.3, 1.3, 0.5,
+                        color[1], color[2], color[3], 140, false, false, 2, false, nil, nil, false)
+                    if dist < 1.5 then
+                        FrameOS.help('Press ~INPUT_CONTEXT~ for ' .. place.name)
+                        if IsControlJustPressed(0, 38) then
+                            FrameOS.request('placeStatus')   -- settles the rent first, the new state arrives with the data
+                            Wait(300)
+                            openPlace(id)
+                        end
+                    end
+                end
+            end
+        end
+        Wait(sleep)
+    end
+end)
+
+-- at spawn: settle the rent and warn about a rent that is nearly out or a locked place
+FrameOS.onSpawn(function()
+    local waited = 0
+    while not FrameOS.loaded and waited < 15000 do
+        Wait(100)
+        waited = waited + 100
+    end
+    if not FrameOS.loaded then return end
+    FrameOS.ask('placeStatus')
+    Wait(500)
+    for id, state in pairs(FrameOS.data.places or {}) do
+        local place = Config.places[id]
+        if place and state.locked then
+            FrameOS.notify(place.name .. ': the rent could not be paid, pay it at the door')
+        elseif place and state.kind == 'rent' and daysLeft(state) and daysLeft(state) <= 1 then
+            FrameOS.notify(place.name .. ': rent is due soon, keep ' .. money(place.rent) .. ' in the bank')
+        end
+    end
+end)

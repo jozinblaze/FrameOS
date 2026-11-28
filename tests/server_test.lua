@@ -81,11 +81,11 @@ end
 local function run(f) local fn, e = loadfile(f); if not fn then error(e) end; return fn() end
 Config = {}
 run('config.lua')
-for _, f in ipairs({ 'data/items.lua', 'data/vehicles.lua', 'data/shops.lua', 'data/jobs.lua', 'data/banks.lua', 'data/storage.lua', 'data/character.lua', 'data/clothes.lua' }) do run(f) end
+for _, f in ipairs({ 'data/items.lua', 'data/vehicles.lua', 'data/shops.lua', 'data/jobs.lua', 'data/banks.lua', 'data/storage.lua', 'data/character.lua', 'data/clothes.lua', 'data/places.lua' }) do run(f) end
 files['local.lua'] = "Config.admins = { 'license:bbb', 'license:ccc' }\nConfig.somethingElse = 5\nos.exit(1)\n"   -- the last line must not be able to run
 Config.testCommands = true
 
-run('server/core.lua'); run('server/store.lua'); run('server/needs.lua'); run('server/character.lua'); run('server/clothes.lua'); run('server/economy.lua'); run('server/storage.lua')
+run('server/core.lua'); run('server/store.lua'); run('server/needs.lua'); run('server/character.lua'); run('server/places.lua'); run('server/clothes.lua'); run('server/economy.lua'); run('server/storage.lua')
 local ask = function(src, name, ...)
     -- go through the real frameos:ask event and catch the answer
     local got
@@ -398,6 +398,82 @@ check(FrameOS.bagLimit(pc) == Config.bagWeight + Config.bags[45].extra, 'bag: th
 pc.character.outfit.parts = {}
 check(FrameOS.bagLimit(pc) == Config.bagWeight and pc.bag.burger == 1, 'bag: taking it off keeps your items, limit drops back')
 pc.bag = {}; pc.cash = 5000
+
+-- places: motel rooms, apartments, houses
+local rooms, house = Config.places.motel1, Config.places.aunt
+pc.cash = 100000; pc.bank = 5000; pc.places = {}; pc.storage = pc.storage or {}
+put({ x = 0, y = 0, z = 0 })
+r = ask(3, 'placeBuy', 'motel1')
+check(r.result.ok == false and next(pc.places) == nil, 'places: refused when you are not at the door')
+put(rooms)
+r = ask(3, 'placeBuy', 'motel1')
+check(r.result.ok and pc.places.motel1 and pc.places.motel1.kind == 'rent' and pc.cash == 100000 - rooms.rent, 'places: a room is rented, first week in cash')
+check(pc.places.motel1.paidUntil > os.time(), '... and it is paid up for a week')
+r = ask(3, 'placeBuy', 'motel1')
+check(r.result.ok == false, 'places: cannot rent the same one twice')
+r = ask(3, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
+pc.bag = { burger = 2 }
+r = ask(3, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
+check(r.result.ok and pc.storage['stash:motel1'].burger == 1, 'places: your own stash works')
+put({ x = 0, y = 0, z = 0 })
+r = ask(3, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
+check(r.result.ok == false, 'places: the stash does not work away from the door')
+put(rooms)
+ids[4] = 'license:ddd'
+fire('frameos:join', 4)
+local other = FrameOS.getPlayer(4)
+r = ask(4, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
+check(r.result.ok == false, 'places: somebody else cannot use your stash')
+r = ask(3, 'wardrobe', 'place', 'motel1', 'save', 1, { name = 'Home', outfit = newOutfit(2, -1) })
+check(r.result.ok, 'places: your wardrobe works at your place')
+r = ask(4, 'wardrobe', 'place', 'motel1', 'save', 1, { name = 'Mine', outfit = newOutfit(2, -1) })
+check(r.result.ok == false, 'places: somebody else cannot use your wardrobe')
+
+-- rent comes out of the bank by itself, a week at a time
+pc.places.motel1.paidUntil = os.time() - 10
+pc.bank = 5000
+ask(3, 'placeStatus')
+check(pc.bank == 5000 - rooms.rent and pc.places.motel1.paidUntil > os.time() and not pc.places.motel1.locked, 'places: rent is taken from the bank when it is due')
+-- three weeks missed, bank has money for two: two weeks are taken, then it locks
+pc.places.motel1.paidUntil = os.time() - 21 * 86400 + 100
+pc.bank = rooms.rent * 2
+ask(3, 'placeStatus')
+check(pc.places.motel1.locked == true, 'places: rent that cannot be paid locks the place')
+check(pc.storage['stash:motel1'].burger == 1, '... and the stash is kept')
+r = ask(3, 'storageMove', 'stash', 'motel1', 'out', 'burger', 1)
+check(r.result.ok == false, 'places: a locked stash cannot be opened')
+r = ask(3, 'wardrobe', 'place', 'motel1', 'save', 2, { outfit = newOutfit(2, -1) })
+check(r.result.ok == false, 'places: a locked wardrobe cannot be used')
+pc.bank = 0; pc.cash = 10
+r = ask(3, 'placePay', 'motel1')
+check(r.result.ok == false and pc.places.motel1.locked, 'places: cannot pay the rent without the money')
+pc.cash = 5000
+r = ask(3, 'placePay', 'motel1')
+check(r.result.ok and not pc.places.motel1.locked and pc.places.motel1.paidUntil > os.time(), 'places: paying gets you back in')
+r = ask(3, 'storageMove', 'stash', 'motel1', 'out', 'burger', 1)
+check(r.result.ok, '... and the stash opens again')
+
+-- giving up
+r = ask(3, 'placeLeave', 'motel1')
+check(r.result.ok and pc.places.motel1 == nil, 'places: giving up a room (stash was emptied)')
+pc.cash = 100000
+put(house)
+r = ask(3, 'placeBuy', 'aunt')
+check(r.result.ok and pc.places.aunt.kind == 'own' and pc.cash == 100000 - house.price, 'places: a house is bought')
+pc.bag = { burger = 1 }
+ask(3, 'storageMove', 'stash', 'aunt', 'in', 'burger', 1)
+r = ask(3, 'placeLeave', 'aunt')
+check(r.result.ok == false and pc.places.aunt, 'places: cannot give up a place with things in the stash')
+ask(3, 'storageMove', 'stash', 'aunt', 'out', 'burger', 1)
+pc.cash = 0
+r = ask(3, 'placeLeave', 'aunt')
+check(r.result.ok and pc.cash == math.floor(house.price * Config.placeRefund), 'places: giving up a bought place pays back part of the price')
+Config.placesMax = 1
+pc.places = {}; pc.cash = 100000
+put(rooms); ask(3, 'placeBuy', 'motel1'); put(house)
+r = ask(3, 'placeBuy', 'aunt')
+check(r.result.ok == false, 'places: the most places limit')
+Config.placesMax = 4
 
 -- the store
 check(FrameOS.store.path('playerdata', 'license:ab/c.d') == 'playerdata/license_ab_c_d.json', 'store makes ids file-safe')

@@ -4,7 +4,8 @@
 --   buyBarber(barber, look)          you must stand at that barber, only hair, eyes and the overlays in
 --                                    Config.barberOverlays can change, flat price, only if something changed
 --   wardrobe(kind, ref, action, ...) save / wear / rename / delete a saved outfit, free. kind is 'spot'
---                                    (a wardrobe from Config.wardrobes) or 'safehouse' (by name)
+--                                    (a wardrobe from Config.wardrobes), 'safehouse' (by name) or
+--                                    'place' (a place you rent or own, data/places.lua)
 -- the places and prices are in data/clothes.lua. everything is checked again here, whatever the
 -- screen says: where you stand, the numbers, the price and that you can pay. the checks on the numbers
 -- themselves (FrameOS.cleanOutfit, FrameOS.cleanLook) are in server/character.lua.
@@ -208,6 +209,8 @@ end, { every = 500 })
 local function wardrobeHere(source, kind, ref)
     if kind == 'spot' then
         return spotAt(source, Config.wardrobes, ref, 5.0) ~= nil
+    elseif kind == 'place' and type(ref) == 'string' then
+        return FrameOS.canUsePlace(source, FrameOS.getPlayer(source), ref, 6.0)
     elseif kind == 'safehouse' and type(ref) == 'string' then
         local house = Config.safehouses[ref]
         if house then

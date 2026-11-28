@@ -57,7 +57,7 @@ function FrameOS.bagLimit()
     return FrameOS.data.bagLimit or Config.bagWeight
 end
 
-FrameOS.data = { cash = 0, bank = 0, atmLeft = 0, bag = {}, owned = {}, jobrep = {}, needs = { hunger = 100, thirst = 100 }, wardrobe = {} }
+FrameOS.data = { cash = 0, bank = 0, atmLeft = 0, bag = {}, owned = {}, jobrep = {}, needs = { hunger = 100, thirst = 100 }, wardrobe = {}, places = {} }
 local dataLoaded = false
 
 RegisterNetEvent('frameos:data', function(newData)

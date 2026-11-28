@@ -1,7 +1,7 @@
 -- storage: the trunk and glovebox of cars you own, and the stash at a safehouse.
 --   trunk     stand at the back of your car, press E
 --   glovebox  sit in your car, press G
---   stash     at a safehouse circle, press G
+--   stash     in a place you rent or own (modules/places.lua opens it)
 -- the menu has two lists, YOU (your bag) and the container.
 --   Left / Right switch list    Up / Down choose    Enter move one    Shift+Enter move all
 --   Backspace leave
