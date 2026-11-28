@@ -105,15 +105,27 @@ end
 
 -- ---------------------------------------------------------------- map icons and circles
 
-local blips = {}
+local blips = {}    -- id -> blip, or group name -> blip
+local function blipFor(id, place)
+    return place.group or id
+end
 for id, place in pairs(Config.places) do
-    local b = FrameOS.addBlip(place.x, place.y, place.z, Config.placeBlip.sprite, Config.placeBlip.free, place.name)
-    if b then blips[id] = b end
+    local key = blipFor(id, place)
+    if not blips[key] then
+        local at = place.group and Config.placeGroups[place.group] or place
+        local b = FrameOS.addBlip(at.x, at.y, at.z, Config.placeBlip.sprite, Config.placeBlip.free, at.name or place.name)
+        if b then blips[key] = b end
+    end
 end
 
+-- green when you have the place (or a room in the group), yellow when not
 local function recolor()
-    for id, b in pairs(blips) do
-        SetBlipColour(b, mine(id) and Config.placeBlip.mine or Config.placeBlip.free)
+    local owned = {}
+    for id, place in pairs(Config.places) do
+        if mine(id) then owned[blipFor(id, place)] = true end
+    end
+    for key, b in pairs(blips) do
+        SetBlipColour(b, owned[key] and Config.placeBlip.mine or Config.placeBlip.free)
     end
 end
 
