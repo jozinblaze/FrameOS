@@ -57,7 +57,7 @@ local function resolve(source, d, kind, ref)
         if not place then
             return nil, 'Unknown place'
         end
-        if not FrameOS.canUsePlace(source, d, ref, 8.0) then
+        if not FrameOS.canUsePlace(source, d, ref, 8.0, true) then   -- the owner or a key holder
             return nil, 'You do not have access to this stash'
         end
         return 'stash:' .. ref, place.stash or Config.stashWeight, place.name .. ' stash'
@@ -66,6 +66,11 @@ local function resolve(source, d, kind, ref)
 end
 
 local function box(d, id)
+    -- a place stash belongs to the place (the shared file, server/places.lua), not to whoever opens it
+    local place = id:match('^stash:(.+)$')
+    if place then
+        return FrameOS.placeStash(place) or {}
+    end
     d.storage = d.storage or {}
     d.storage[id] = d.storage[id] or {}
     return d.storage[id]
@@ -132,6 +137,9 @@ FrameOS.onAsk('storageMove', function(source, kind, ref, direction, name, count)
         return no('Bad request')
     end
 
+    if kind == 'stash' then
+        FrameOS.savePlaces()
+    end
     FrameOS.markDirty(source)
     FrameOS.log('storage', source, direction .. ' ' .. name .. ' x' .. count .. ' (' .. id .. ')')
     FrameOS.push(source)

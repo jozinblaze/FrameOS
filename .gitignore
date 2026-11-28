@@ -3,3 +3,5 @@ playerdata/*.broken-*
 logs/*.log
 exported_presets.lua
 local.lua
+world/*.json
+world/*.broken-*

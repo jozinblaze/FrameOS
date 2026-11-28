@@ -67,8 +67,9 @@ function GetPlayerName(s) return 'P' .. s end
 function GetPlayerIdentifierByType(s) return ids[s] end
 function GetPlayerIdentifiers(s) return { ids[s] } end
 function IsPlayerAceAllowed() return false end
-function GetPlayerPed() return 1 end
-function GetEntityCoords() return vec(pos.x, pos.y, pos.z) end
+local spots = {}   -- a player id -> where they stand, when it is not the shared pos
+function GetPlayerPed(s) return s end
+function GetEntityCoords(e) local p = spots[e] or pos; return vec(p.x, p.y, p.z) end
 function print() end
 os.date = os.date
 
@@ -399,81 +400,135 @@ pc.character.outfit.parts = {}
 check(FrameOS.bagLimit(pc) == Config.bagWeight and pc.bag.burger == 1, 'bag: taking it off keeps your items, limit drops back')
 pc.bag = {}; pc.cash = 5000
 
--- places: motel rooms, apartments, houses
+-- places: motel rooms, apartments, houses (the shared owner file, keys, rent)
 local rooms, house = Config.places.motel1, Config.places.aunt
-pc.cash = 100000; pc.bank = 5000; pc.places = {}; pc.storage = pc.storage or {}
-put({ x = 0, y = 0, z = 0 })
-r = ask(3, 'placeBuy', 'motel1')
-check(r.result.ok == false and next(pc.places) == nil, 'places: refused when you are not at the door')
-put(rooms)
-r = ask(3, 'placeBuy', 'motel1')
-check(r.result.ok and pc.places.motel1 and pc.places.motel1.kind == 'rent' and pc.cash == 100000 - rooms.rent, 'places: a room is rented, first week in cash')
-check(pc.places.motel1.paidUntil > os.time(), '... and it is paid up for a week')
-r = ask(3, 'placeBuy', 'motel1')
+ids[5] = 'license:eee'; ids[6] = 'license:fff'
+fire('frameos:join', 5); fire('frameos:join', 6)
+local p5, p6 = FrameOS.getPlayer(5), FrameOS.getPlayer(6)
+p5.cash = 100000; p5.bank = 5000; p6.cash = 100000
+p5.character = FrameOS.cleanCharacter(sample()); p6.character = FrameOS.cleanCharacter(sample())
+for _, far in ipairs({ 1, 2, 3, 4 }) do spots[far] = { x = 9999, y = 9999, z = 0 } end
+local at5 = {}
+local function standAt(spot, who) pos.x, pos.y, pos.z = spot.x, spot.y, spot.z end
+standAt({ x = 0, y = 0, z = 0 })
+r = ask(5, 'placeBuy', 'motel1')
+check(r.result.ok == false and next(p5.places) == nil, 'places: refused when you are not at the door')
+standAt(rooms)
+r = ask(5, 'placeBuy', 'motel1')
+check(r.result.ok and p5.places.motel1 and p5.places.motel1.kind == 'rent' and p5.cash == 100000 - rooms.rent, 'places: a room is rented, first week in cash')
+check(p5.places.motel1.paidUntil > os.time(), '... and it is paid up for a week')
+r = ask(5, 'placeBuy', 'motel1')
 check(r.result.ok == false, 'places: cannot rent the same one twice')
-r = ask(3, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
-pc.bag = { burger = 2 }
-r = ask(3, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
-check(r.result.ok and pc.storage['stash:motel1'].burger == 1, 'places: your own stash works')
-put({ x = 0, y = 0, z = 0 })
-r = ask(3, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
+r = ask(6, 'placeBuy', 'motel1')
+check(r.result.ok == false and r.result.why == 'Somebody else has this place', 'places: one owner only, somebody else cannot take it')
+check(FrameOS.placeInfo(6).motel1.state == 'taken' and FrameOS.placeInfo(5).motel1.state == 'mine', 'places: the client is told whose it is')
+check(files['world/places.json'] and files['world/places.json']:find('motel1'), 'places: ownership is saved in world/places.json')
+
+p5.bag = { burger = 2 }
+r = ask(5, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
+check(r.result.ok and FrameOS.placeStash('motel1').burger == 1, 'places: your own stash works (it is kept with the place)')
+standAt({ x = 0, y = 0, z = 0 })
+r = ask(5, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
 check(r.result.ok == false, 'places: the stash does not work away from the door')
-put(rooms)
-ids[4] = 'license:ddd'
-fire('frameos:join', 4)
-local other = FrameOS.getPlayer(4)
-r = ask(4, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
+standAt(rooms)
+r = ask(6, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
 check(r.result.ok == false, 'places: somebody else cannot use your stash')
-r = ask(3, 'wardrobe', 'place', 'motel1', 'save', 1, { name = 'Home', outfit = newOutfit(2, -1) })
+r = ask(5, 'wardrobe', 'place', 'motel1', 'save', 1, { name = 'Home', outfit = newOutfit(2, -1) })
 check(r.result.ok, 'places: your wardrobe works at your place')
-r = ask(4, 'wardrobe', 'place', 'motel1', 'save', 1, { name = 'Mine', outfit = newOutfit(2, -1) })
+r = ask(6, 'wardrobe', 'place', 'motel1', 'save', 1, { name = 'Mine', outfit = newOutfit(2, -1) })
 check(r.result.ok == false, 'places: somebody else cannot use your wardrobe')
 
+-- keys
+r = ask(6, 'placeKey', 'motel1', 'give')
+check(r.result.ok == false, 'keys: only the owner can give a key')
+r = ask(5, 'placeKey', 'motel1', 'give')
+check(r.result.ok, 'keys: the owner gives a key to the nearest person')
+check(FrameOS.placeInfo(6).motel1.state == 'key', '... and they are told they have one')
+r = ask(5, 'placeKey', 'motel1', 'give')
+check(r.result.ok == false, 'keys: they already have one')
+p6.bag = { burger = 3 }
+r = ask(6, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
+check(r.result.ok and FrameOS.placeStash('motel1').burger == 2, 'keys: a key holder can use the stash')
+r = ask(6, 'wardrobe', 'place', 'motel1', 'save', 1, { name = 'Mine', outfit = newOutfit(2, -1) })
+check(r.result.ok == false, 'keys: ... but not the wardrobe')
+r = ask(6, 'placeLeave', 'motel1')
+check(r.result.ok == false, 'keys: a key holder cannot give the place up')
+-- the owner goes offline, the key holder still gets to the stash
+fire('playerDropped', 5)
+r = ask(6, 'storageMove', 'stash', 'motel1', 'out', 'burger', 2)
+check(r.result.ok and FrameOS.placeStash('motel1').burger == nil or FrameOS.placeStash('motel1').burger == 0, 'keys: the stash works while the owner is offline')
+ids[5] = 'license:eee'; fire('frameos:join', 5); p5 = FrameOS.getPlayer(5)
+check(p5.places.motel1 ~= nil and p5.places.motel1.kind == 'rent', 'places: the owner gets the place back from the shared file after relogging')
+standAt(rooms)
+r = ask(5, 'placeKey', 'motel1', 'take', 'license:fff')
+check(r.result.ok and FrameOS.placeInfo(6).motel1.state == 'taken', 'keys: the owner takes the key back')
+r = ask(6, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
+check(r.result.ok == false, 'keys: ... and the stash is closed to them again')
+
 -- rent comes out of the bank by itself, a week at a time
-pc.places.motel1.paidUntil = os.time() - 10
-pc.bank = 5000
-ask(3, 'placeStatus')
-check(pc.bank == 5000 - rooms.rent and pc.places.motel1.paidUntil > os.time() and not pc.places.motel1.locked, 'places: rent is taken from the bank when it is due')
+p5.places.motel1.paidUntil = os.time() - 10
+p5.bank = 5000
+ask(5, 'placeStatus')
+check(p5.bank == 5000 - rooms.rent and p5.places.motel1.paidUntil > os.time() and not p5.places.motel1.locked, 'places: rent is taken from the bank when it is due')
 -- three weeks missed, bank has money for two: two weeks are taken, then it locks
-pc.places.motel1.paidUntil = os.time() - 21 * 86400 + 100
-pc.bank = rooms.rent * 2
-ask(3, 'placeStatus')
-check(pc.places.motel1.locked == true, 'places: rent that cannot be paid locks the place')
-check(pc.storage['stash:motel1'].burger == 1, '... and the stash is kept')
-r = ask(3, 'storageMove', 'stash', 'motel1', 'out', 'burger', 1)
+p5.places.motel1.paidUntil = os.time() - 21 * 86400 + 100
+p5.bank = rooms.rent * 2
+FrameOS.placeStash('motel1').burger = 1
+ask(5, 'placeStatus')
+check(p5.places.motel1.locked == true, 'places: rent that cannot be paid locks the place')
+check(FrameOS.placeStash('motel1').burger == 1, '... and the stash is kept')
+r = ask(5, 'storageMove', 'stash', 'motel1', 'out', 'burger', 1)
 check(r.result.ok == false, 'places: a locked stash cannot be opened')
-r = ask(3, 'wardrobe', 'place', 'motel1', 'save', 2, { outfit = newOutfit(2, -1) })
+r = ask(5, 'wardrobe', 'place', 'motel1', 'save', 2, { outfit = newOutfit(2, -1) })
 check(r.result.ok == false, 'places: a locked wardrobe cannot be used')
-pc.bank = 0; pc.cash = 10
-r = ask(3, 'placePay', 'motel1')
-check(r.result.ok == false and pc.places.motel1.locked, 'places: cannot pay the rent without the money')
-pc.cash = 5000
-r = ask(3, 'placePay', 'motel1')
-check(r.result.ok and not pc.places.motel1.locked and pc.places.motel1.paidUntil > os.time(), 'places: paying gets you back in')
-r = ask(3, 'storageMove', 'stash', 'motel1', 'out', 'burger', 1)
+p5.bank = 0; p5.cash = 10
+r = ask(5, 'placePay', 'motel1')
+check(r.result.ok == false and p5.places.motel1.locked, 'places: cannot pay the rent without the money')
+p5.cash = 5000
+r = ask(5, 'placePay', 'motel1')
+check(r.result.ok and not p5.places.motel1.locked and p5.places.motel1.paidUntil > os.time(), 'places: paying gets you back in')
+r = ask(5, 'storageMove', 'stash', 'motel1', 'out', 'burger', 1)
 check(r.result.ok, '... and the stash opens again')
 
 -- giving up
-r = ask(3, 'placeLeave', 'motel1')
-check(r.result.ok and pc.places.motel1 == nil, 'places: giving up a room (stash was emptied)')
-pc.cash = 100000
-put(house)
-r = ask(3, 'placeBuy', 'aunt')
-check(r.result.ok and pc.places.aunt.kind == 'own' and pc.cash == 100000 - house.price, 'places: a house is bought')
-pc.bag = { burger = 1 }
-ask(3, 'storageMove', 'stash', 'aunt', 'in', 'burger', 1)
-r = ask(3, 'placeLeave', 'aunt')
-check(r.result.ok == false and pc.places.aunt, 'places: cannot give up a place with things in the stash')
-ask(3, 'storageMove', 'stash', 'aunt', 'out', 'burger', 1)
-pc.cash = 0
-r = ask(3, 'placeLeave', 'aunt')
-check(r.result.ok and pc.cash == math.floor(house.price * Config.placeRefund), 'places: giving up a bought place pays back part of the price')
+r = ask(5, 'placeLeave', 'motel1')
+check(r.result.ok and p5.places.motel1 == nil and FrameOS.placeStash('motel1') == nil, 'places: giving up a room (stash was emptied), the place is free again')
+r = ask(6, 'placeBuy', 'motel1')
+check(r.result.ok, 'places: somebody else can take it now')
+ask(6, 'placeLeave', 'motel1')
+p5.cash = 100000
+standAt(house)
+r = ask(5, 'placeBuy', 'aunt')
+check(r.result.ok and p5.places.aunt.kind == 'own' and p5.cash == 100000 - house.price, 'places: a house is bought')
+p5.bag = { burger = 1 }
+ask(5, 'storageMove', 'stash', 'aunt', 'in', 'burger', 1)
+r = ask(5, 'placeLeave', 'aunt')
+check(r.result.ok == false and p5.places.aunt, 'places: cannot give up a place with things in the stash')
+ask(5, 'storageMove', 'stash', 'aunt', 'out', 'burger', 1)
+p5.cash = 0
+r = ask(5, 'placeLeave', 'aunt')
+check(r.result.ok and p5.cash == math.floor(house.price * Config.placeRefund), 'places: giving up a bought place pays back part of the price')
 Config.placesMax = 1
-pc.places = {}; pc.cash = 100000
-put(rooms); ask(3, 'placeBuy', 'motel1'); put(house)
-r = ask(3, 'placeBuy', 'aunt')
+p5.places = {}; p5.cash = 100000
+standAt(rooms); ask(5, 'placeBuy', 'motel1'); standAt(house)
+r = ask(5, 'placeBuy', 'aunt')
 check(r.result.ok == false, 'places: the most places limit')
 Config.placesMax = 4
+ask(5, 'placeLeave', 'motel1')
+
+-- a place saved in a player file from before the shared file (1.13) is claimed by that player, stash included
+p5.places = { trailer = { kind = 'own' } }
+p5.storage = { ['stash:trailer'] = { burger = 4 } }
+fire('playerDropped', 5)
+ids[5] = 'license:eee'
+-- (the registry has no trailer, so joining again claims it)
+fire('frameos:join', 5); p5 = FrameOS.getPlayer(5)
+p5.places = { trailer = { kind = 'own' } }; p5.storage = { ['stash:trailer'] = { burger = 4 } }
+standAt(Config.places.trailer)
+ask(5, 'placeStatus')
+check(FrameOS.placeInfo(5).trailer and FrameOS.placeInfo(5).trailer.state == 'mine' and FrameOS.placeStash('trailer').burger == 4, 'places: an old save is claimed once, with its stash')
+
+for _, far in ipairs({ 1, 2, 3, 4 }) do spots[far] = nil end
 
 -- the store
 check(FrameOS.store.path('playerdata', 'license:ab/c.d') == 'playerdata/license_ab_c_d.json', 'store makes ids file-safe')

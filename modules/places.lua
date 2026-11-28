@@ -1,7 +1,9 @@
 -- places: motel rooms, apartments and houses you rent or buy (the list is in data/places.lua, the rules
 -- are checked in server/places.lua). walk into a circle and press E:
---   not yours   a menu with the price: rent it or buy it
---   yours       rest, open your stash, your wardrobe, pay rent early (rents), give it up
+--   free        a menu with the price: rent it or buy it
+--   somebody's  locked (it says whose)
+--   a key       you can open the stash
+--   yours       rest, stash, wardrobe, keys (give one to the nearest person, take it back), give it up
 -- a place whose rent could not be paid is locked until you pay, nothing in it is lost.
 -- the menu itself (rows and controls) is in modules/menu.lua.
 
@@ -14,6 +16,11 @@ end
 -- the pushed state of one place: nil when it is not yours, else { kind, paidUntil, locked }
 local function mine(id)
     return FrameOS.data.places and FrameOS.data.places[id]
+end
+
+-- what the server says about a place that is not free: { state = 'mine' | 'key' | 'taken', owner, keys }
+local function info(id)
+    return FrameOS.data.placeInfo and FrameOS.data.placeInfo[id]
 end
 
 local function daysLeft(state)
@@ -39,8 +46,10 @@ local function openPlace(id)
 
     local pages = { main = { title = place.name, build = function()
         local state = mine(id)
+        local about = info(id)
         local rows = {}
-        if not state then
+        if not about then
+            -- free
             if place.kind == 'rent' then
                 table.insert(rows, row('Rent it', money(place.rent) .. ' a week', function()
                     if FrameOS.request('placeBuy', id) then
@@ -55,26 +64,56 @@ local function openPlace(id)
                 end))
             end
             table.insert(rows, row('Stash', place.stash .. ' kg'))
-        elseif state.locked then
+        elseif about.state == 'taken' then
+            table.insert(rows, row('Locked', 'belongs to ' .. (about.owner or 'someone')))
+        elseif about.state == 'key' then
+            table.insert(rows, row('You have a key', 'from ' .. (about.owner or 'the owner')))
+            if about.open then
+                table.insert(rows, row('Stash', place.stash .. ' kg', function() result = 'stash'; leave = true end))
+            else
+                table.insert(rows, row('Locked', 'the rent is not paid'))
+            end
+        elseif state and state.locked then
             table.insert(rows, row('Pay the rent', money(place.rent), function()
                 if FrameOS.request('placePay', id) then
                     FrameOS.notify('Rent paid')
                 end
             end))
-        else
+        elseif state then
             table.insert(rows, row('Rest and save', nil, function() result = 'rest'; leave = true end))
             table.insert(rows, row('Stash', place.stash .. ' kg', function() result = 'stash'; leave = true end))
             table.insert(rows, row('Wardrobe', nil, function() result = 'wardrobe'; leave = true end))
+            table.insert(rows, row('Keys', #((about and about.keys) or {}) .. ' given out', function() M.openPage('keys') end))
             if state.kind == 'rent' then
                 local days = daysLeft(state)
                 table.insert(rows, row('Rent paid for', days .. (days == 1 and ' day' or ' days') .. '  (taken from your bank)'))
             end
         end
-        if state then
+        if state and about and about.state == 'mine' then
             local text = state.kind == 'own' and ('back ' .. money(math.floor((place.price or 0) * Config.placeRefund))) or ''
             table.insert(rows, row('Give it up', text, function()
                 if FrameOS.request('placeLeave', id) then
                     FrameOS.notify('You gave up ' .. place.name)
+                end
+            end))
+        end
+        return rows
+    end },
+    keys = { title = place.name .. ' keys', build = function()
+        local rows = {}
+        table.insert(rows, row('Give a key to the nearest person', nil, function()
+            local answer = FrameOS.request('placeKey', id, 'give')
+            if answer then
+                FrameOS.notify('You gave a key to ' .. tostring(answer.name))
+                Wait(300)
+            end
+        end))
+        local about = info(id)
+        for _, key in ipairs(about and about.keys or {}) do
+            table.insert(rows, row(key.name, 'take the key back', function()
+                if FrameOS.request('placeKey', id, 'take', key.license) then
+                    FrameOS.notify('Took the key back from ' .. key.name)
+                    Wait(300)
                 end
             end))
         end

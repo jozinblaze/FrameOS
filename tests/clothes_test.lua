@@ -155,12 +155,31 @@ tap(BACK); frames(10)
 check(FrameOS.uiHidden == false, 'the place menu closes')
 FrameOS.data.places = { motel1 = { kind = 'rent', paidUntil = 100 + 3 * 86400 } }
 FrameOS.data.now = 100
+FrameOS.data.placeInfo = { motel1 = { state = 'mine', owner = 'Jason', keys = { { license = 'license:x', name = 'Sam' } } } }
 frames(600); at = { x = door.x, y = door.y, z = door.z }
 frames(5); tap(E); frames(60)
 tap(DOWN); tap(DOWN); tap(ENTER)   -- Wardrobe
 frames(10)
 check(FrameOS.uiHidden == true, 'an owned place opens the wardrobe from its menu')
 tap(BACK); tap(BACK); frames(10)
+
+-- keys: the Keys page gives one to the nearest person, and lists who has one
+frames(600); at = { x = door.x, y = door.y, z = door.z }
+frames(5); tap(E); frames(60)
+tap(DOWN); tap(DOWN); tap(DOWN); tap(ENTER)   -- Keys
+tap(ENTER)                                     -- give a key
+check(requests[#requests].name == 'placeKey' and requests[#requests][2] == 'give', 'the Keys page gives a key')
+tap(DOWN); tap(ENTER)                          -- Sam: take it back
+check(requests[#requests][2] == 'take' and requests[#requests][3] == 'license:x', 'a listed key can be taken back')
+tap(BACK); tap(BACK); frames(10)
+
+-- somebody else's place shows as locked, nothing to press
+FrameOS.data.placeInfo = { motel1 = { state = 'taken', owner = 'Sam' } }
+FrameOS.data.places = {}
+local count = #requests
+frames(600); at = { x = door.x, y = door.y, z = door.z }
+frames(5); tap(E); frames(60); tap(ENTER); tap(BACK); frames(10)
+check(#requests == count + 1 and requests[#requests].name == 'placeStatus', 'a place that belongs to somebody else offers nothing')
 
 -- the safehouse key
 CreateThread(function() FrameOS.openSafehouseWardrobe('beach') end)

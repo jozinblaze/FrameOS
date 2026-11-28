@@ -2,6 +2,18 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.14.0 - One owner per place, keys
+- One owner per place. Who owns which place, the keys and the place stashes now live in one shared file, world/places.json (new world/ folder), so two players can no longer buy the same room or house, and a stash works while its owner is offline. The owner's own save still keeps a copy (what the menu shows), and it is rebuilt from the shared file when the owner joins
+- Keys. The owner opens Keys in the place menu and gives a key to the nearest person (within 5 m), or takes one back. A key holder can open the stash; the wardrobe, resting, renting, paying and giving up stay with the owner. At most 5 keys per place (Config.placeKeysMax). A place that belongs to somebody else shows as Locked with the owner's name
+- The stash belongs to the place, not to the player who opens it. Stashes from 1.13 are moved into the shared file the first time their owner joins (the place is claimed by that player). If rent is unpaid the place is unusable for key holders too, and nothing in the stash is deleted
+- Giving up a place also removes its keys. The place is free for somebody else afterwards
+- world/places.json is ignored by git (.gitignore) like the player files; back it up with the rest of the folder. An unreadable file is kept as a .broken copy and the server starts with an empty one
+- tests: one owner per place, keys (give, take back, key holder and stash, owner offline), unpaid rent, old saves claimed once, the keys page
+
+## 1.13.1 - Real motel doors, one motel icon
+- The real motel doors: rooms 1 to 10 and 21 to 29 (the first floor) with your coordinates and door headings, replacing the three placeholder rooms (ids motel1 to motel10 and motel21 to motel29). Rooms 11 to 20 are upstairs and still to do. Rent is 500 a week each and the stash is 30 kg, change them in data/places.lua
+- One map icon for the whole motel instead of one per room: places can share an icon with group = 'motel' (Config.placeGroups in data/places.lua). The icon is green when you have a room there
+
 ## 1.13.0 - Places you rent or own
 - Places you rent or own. Motel rooms (weekly rent) and houses (bought once) from the new data/places.lua. Walk into the circle and press E: a menu shows the price, and once it is yours it offers Rest and save, Stash, Wardrobe, Rent paid for and Give it up. Map icons are yellow while a place is free and green once it is yours
 - THE PLACES ARE PLACEHOLDERS (3 motel rooms next to your motel door, 4 houses and apartments). Replace their coordinates with your real doors and change the prices in data/places.lua. There are no interiors, the door spot is the whole place

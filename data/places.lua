@@ -17,6 +17,7 @@
 Config.placeRentDays = 7        -- how long a rent payment lasts (real days, also while you are offline)
 Config.placeRefund = 0.5        -- giving up a bought place pays back this share of the price (rents get nothing back)
 Config.placesMax = 4            -- the most places one player can have
+Config.placeKeysMax = 5         -- the most keys the owner can give out for one place
 
 Config.places = {
     -- the motel: rooms 1 to 10 and 21 to 29 (the first floor). 11 to 20 are upstairs and still to do.
