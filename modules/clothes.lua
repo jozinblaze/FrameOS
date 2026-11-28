@@ -33,16 +33,35 @@ local function loadAnim(dict)
     return HasAnimDictLoaded(dict)
 end
 
--- plays Config.clothesAnims[key] once on your ped (skipped if it is already playing)
-local function playAnim(key, looped)
-    if not Config.clothesAnimations then return end
-    local anim = Config.clothesAnims[key]
-    if not anim then return end
+-- plays Config.clothesAnims[key] on your ped and keeps it going (skipped if it is already playing).
+-- a key with an F version uses it for a female character. backup is a second key tried if the first does not play.
+local function playAnim(key, backup)
+    if not Config.clothesAnimations or not key then return end
+    local female = FrameOS.data.character and FrameOS.data.character.sex == 'f'
+    local list = {}
+    for _, k in ipairs({ key, backup }) do
+        local anim = (female and Config.clothesAnims[k .. 'F']) or Config.clothesAnims[k]
+        if anim then table.insert(list, anim) end
+    end
+    if #list == 0 then return end
     CreateThread(function()
-        local ped = PlayerPedId()
-        if not IsEntityPlayingAnim(ped, anim[1], anim[2], 3) and loadAnim(anim[1]) then
-            -- 0 plays it once all over the body, 1 loops it
-            TaskPlayAnim(PlayerPedId(), anim[1], anim[2], 4.0, -4.0, looped and -1 or 2500, looped and 1 or 0, 0.0, false, false, false)
+        for _, anim in ipairs(list) do
+            local ped = PlayerPedId()
+            if anim.scenario then
+                if IsPedUsingScenario(ped, anim.scenario) then return end
+                ClearPedTasks(ped)
+                TaskStartScenarioInPlace(ped, anim.scenario, 0, true)
+                Wait(600)
+                if IsPedUsingScenario(PlayerPedId(), anim.scenario) then return end
+            else
+                if IsEntityPlayingAnim(ped, anim[1], anim[2], 3) then return end
+                if loadAnim(anim[1]) then
+                    -- flag 1 repeats it, -1 means no end time
+                    TaskPlayAnim(ped, anim[1], anim[2], 4.0, -4.0, -1, 1, 0.0, false, false, false)
+                    Wait(400)
+                    if IsEntityPlayingAnim(PlayerPedId(), anim[1], anim[2], 3) then return end
+                end
+            end
         end
     end)
 end
@@ -187,7 +206,9 @@ local function openBarber(index)
         FrameOS.applyCharacter(saved)
         FreezeEntityPosition(PlayerPedId(), true)
         SetEntityInvincible(PlayerPedId(), true)
-        playAnim(saved.sex == 'f' and 'barberF' or 'barber', true)   -- sits and waits while you pick
+        local idle, backup = 'barber', 'barber2'
+        playAnim(idle, backup)   -- a relaxed standing idle while you pick (there is no chair, it is just a circle)
+        local nextCheck = GetGameTimer() + 1500
 
         -- a working copy of your look: overlays keyed by id while editing
         local look = {
@@ -236,6 +257,11 @@ local function openBarber(index)
 
         local done, leave = false, false
         local pages = { main = { title = 'Barber  (' .. Config.barberPrice .. ' cash)', build = function()
+            -- the idle stops by itself now and then (changing hair and so on): start it again
+            if GetGameTimer() > nextCheck then
+                nextCheck = GetGameTimer() + 1500
+                playAnim(idle, backup)
+            end
             local rows = {
                 M.choiceRow('Hair style', function() return look.hair.style end,
                     function(v) look.hair.style = v; show() end, 0,

@@ -2,6 +2,13 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.12.2 - Looping store animations, barber idle
+- Barber idle is now the game's standing impatient scenario (no prop in the hands), with the tattoo shop wait as a backup. Both are listed in data/clothes.lua (Config.clothesAnims barber and barber2), and you can use any scenario or animation from your emote list there
+- Clothing store animations now repeat until you change to another slot or leave, instead of playing once. Female characters use the female clothing animations (names ending in F in Config.clothesAnims)
+
+## 1.12.1 - Barber idle
+- Barber: the idle animation did not show. It now tries the creator idle first, and if that does not play it uses a standing idle (Config.clothesAnims barber2 and barber2F in data/clothes.lua), and it starts again by itself if it stops while you pick. There is no real chair: the barber spots are only circles on the ground, sitting in a chair needs a chair prop or an MLO and is on the wishlist
+
 ## 1.12.0 - Store animations, storage by vehicle
 - Clothing stores play a GTA Online style animation when you change a slot (top, undershirt and arms try a shirt on, legs try trousers, shoes try shoes, hat and glasses use the glasses animation). At the barber your character sits in the creator idle while you pick. Everything is in data/clothes.lua (Config.clothesAnimations = false turns it off, Config.clothesAnims and clothesAnimFor choose them). A wrong or missing animation is just skipped
 - Storage by vehicle: gloveboxes now depend on the vehicle too. Bikes and bicycles have no trunk and no glovebox (the prompt is not shown and the server refuses it, with 'This vehicle has no trunk' or 'no glovebox'). Config.gloveboxWeights sets glovebox size by category (supercars 3 kg, vans 8 kg, bikes none)

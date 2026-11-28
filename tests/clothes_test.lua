@@ -29,6 +29,8 @@ function HasAnimDictLoaded() return true end
 function RequestAnimDict() end
 function IsEntityPlayingAnim() return false end
 function TaskPlayAnim(_, dict, name) animsPlayed[#animsPlayed + 1] = dict .. '/' .. name end
+function IsPedUsingScenario() return false end
+function TaskStartScenarioInPlace(_, name) animsPlayed[#animsPlayed + 1] = 'scenario/' .. name end
 function ClearPedTasks() animsPlayed.cleared = true end
 function GetPedDrawableVariationX() end
 function GetEntityModel() return model end
@@ -116,6 +118,9 @@ local barber = Config.barbers[1]
 at = { x = barber.x, y = barber.y, z = barber.z }
 frames(5); tap(E)
 check(FrameOS.uiHidden == true, 'E at a barber opens the menu')
+local sawIdle = false
+for _, a in ipairs(animsPlayed) do if a == 'scenario/WORLD_HUMAN_STAND_IMPATIENT' then sawIdle = true end end
+check(sawIdle, 'the barber plays the standing impatient idle')
 tap(RIGHT)   -- hair style
 tap(UP); tap(ENTER)   -- Pay
 check(requests[#requests].name == 'buyBarber' and requests[#requests][2].hair.style == 2, 'Pay sends the new hair style')
