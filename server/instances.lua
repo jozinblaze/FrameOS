@@ -103,8 +103,11 @@ FrameOS.onAsk('placeExit', function(source)
 end, { every = 500 })
 
 -- resting inside (the bed circle): only the owner, same as the door menu used to be
-FrameOS.onAsk('placeRest', function(source)
+FrameOS.onAsk('placeRest', function(source, walkId)
     local id = inside[source]
+    if not id and type(walkId) == 'string' and FrameOS.inWalkin(source, walkId) then
+        id = walkId     -- the bed of a walk-in place (data/walkins.lua)
+    end
     local d = FrameOS.getPlayer(source)
     if not id then
         return no('You are not inside a place')
@@ -118,10 +121,13 @@ end, { every = 500 })
 -- the doorbell: the people inside who may open the door get a ring
 FrameOS.onAsk('placeRing', function(source, id)
     local place = type(id) == 'string' and Config.places[id]
-    if not place or not Config.shellOf(id) then
+    if not place or not (Config.shellOf(id) or Config.walkinOf(id)) then
         return no('Nothing happens')
     end
     if inside[source] then
+        return no('You are already inside')
+    end
+    if FrameOS.inWalkin(source, id) then
         return no('You are already inside')
     end
     if not near(source, place.x, place.y, place.z, 4.0) then
@@ -130,7 +136,7 @@ FrameOS.onAsk('placeRing', function(source, id)
     local name = FrameOS.characterName(source) or 'Someone'
     local heard = 0
     FrameOS.eachPlayer(function(other, od)
-        if inside[other] == id and other ~= source then
+        if (inside[other] == id or FrameOS.inWalkin(other, id)) and other ~= source then
             local role = FrameOS.placeAccess(other, od, id, 9999.0)   -- anywhere: they are inside
             if role then
                 heard = heard + 1

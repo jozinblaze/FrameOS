@@ -2,6 +2,15 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.16.0 - Walk-in places: real doors, zones, locks
+- Walk-in places (Auntie's house, Trevor's trailer, any house MLO): you walk through the real door of the map instead of being moved into a shell. New data/walkins.lua. Each walk-in has a zone (the floor plan seen from above: corners, a floor and a ceiling), the circles inside (stash G, wardrobe H, rest E, owner only for the last two) and its real door objects. A walk-in with no zone is off and the place stays door only like before
+- Door locks. The real doors start LOCKED for everybody. The owner or a key holder uses the new Door row in the door menu to unlock or lock them (the server tells every player, a new player gets the state when they join, nothing is saved: after a restart everything is locked). Giving the place up locks it. The doorbell works for walk-ins too: the owner or a key holder standing inside gets a notification and presses Y to open the door for 30 seconds (Config.placeDoorOpenSeconds)
+- Being inside the zone counts as being at the place, so the stash, the wardrobe and resting work from anywhere in it (the door menu drops the stash, wardrobe and rest rows for a walk-in, just like for a shell)
+- Config.inZone(zone, x, y, z) is a small zone helper (polygon plus floor and ceiling), no PolyZone needed, other features can use it later
+- Measuring tools (admin test commands): /zoneadd <place> (a corner where you stand, drawn while you place), /zoneundo, /zoneclear, /walkspot <place> stash|wardrobe|rest, /doorinfo (aim at a door: model and spot, also printed in F8), /doorsave <place> (keeps the door you aim at, a double door is two saves), /doorclear. /exportpresets writes a full block per place to paste into Config.walkins
+- tests: zones, locking and unlocking, the stash and resting from inside a zone, the doorbell for walk-ins, doors locking again by themselves, tests/walkins_test.lua for the client (doors start locked, the server opens them, the circles)
+- Not in this one: garages (next, 1.16.1). The Auntie and trailer places are still placeholders until you measure them with the tools above
+
 ## 1.15.3 - Job spots in the file, shell door menu cleanup
 - The courier and pimp spots are now in data/jobs.lua (courier at the docks, pimp at the motel end), so every game and every window sees them, not only the one you placed them in. To move one later: stand there, /setjobspot <job>, /exportpresets, paste the line in data/jobs.lua. The pimp spot stays off the map (criminal job). A spot you placed in game wins over the file, so there is a new /clearjobspot <job> that forgets it and goes back to the file
 - With a shell, the place door menu no longer has the stash, the wardrobe or (when the shell has a rest spot) Rest and save. Those are inside now. Key holders just get Go inside. A free place no longer lists a stash either

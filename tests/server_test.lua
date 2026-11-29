@@ -58,6 +58,8 @@ function GetCurrentResourceName() return 'frameos' end
 function LoadResourceFile(_, p) return files[p] end
 function SaveResourceFile(_, p, c) if saveWorks or p:find('backups') or p:find('broken') then files[p] = c; return true end return false end
 function GetGameTimer() return now end
+timers = {}
+function SetTimeout(ms, fn) timers[#timers + 1] = fn end
 function CreateThread() end
 function Wait() end
 function RegisterNetEvent(name, fn) handlers[name] = fn end
@@ -87,7 +89,7 @@ end
 local function run(f) local fn, e = loadfile(f); if not fn then error(e) end; return fn() end
 Config = {}
 run('config.lua')
-for _, f in ipairs({ 'data/items.lua', 'data/vehicles.lua', 'data/shops.lua', 'data/jobs.lua', 'data/banks.lua', 'data/storage.lua', 'data/character.lua', 'data/clothes.lua', 'data/places.lua', 'data/shells.lua' }) do run(f) end
+for _, f in ipairs({ 'data/items.lua', 'data/vehicles.lua', 'data/shops.lua', 'data/jobs.lua', 'data/banks.lua', 'data/storage.lua', 'data/character.lua', 'data/clothes.lua', 'data/places.lua', 'data/shells.lua', 'data/walkins.lua' }) do run(f) end
 files['local.lua'] = "Config.admins = { 'license:bbb', 'license:ccc' }\nConfig.somethingElse = 5\nos.exit(1)\n"   -- the last line must not be able to run
 Config.testCommands = true
 
@@ -615,6 +617,51 @@ r = ask(5, 'creatorStart')
 check(buckets[5] == 20005, 'creator: a bucket of its own')
 r = ask(5, 'creatorEnd')
 check(buckets[5] == 0, 'creator: back in the world afterwards')
+-- walk-in places: a zone, real doors locked until the owner opens them
+Config.walkins.motel1 = { zone = { points = { { x = rooms.x + 1.5, y = rooms.y - 5 }, { x = rooms.x + 8, y = rooms.y - 5 },
+    { x = rooms.x + 8, y = rooms.y + 5 }, { x = rooms.x + 1.5, y = rooms.y + 5 } }, minZ = rooms.z - 3, maxZ = rooms.z + 6 },
+    doors = { { model = 1, x = rooms.x, y = rooms.y, z = rooms.z } } }
+check(Config.inZone(Config.walkins.motel1.zone, rooms.x + 4, rooms.y, rooms.z), 'zone: the middle is inside')
+check(not Config.inZone(Config.walkins.motel1.zone, rooms.x + 9, rooms.y, rooms.z), 'zone: beside it is outside')
+check(not Config.inZone(Config.walkins.motel1.zone, rooms.x + 4, rooms.y, rooms.z + 50), 'zone: above the ceiling is outside')
+check(Config.walkinOf('motel1') and not Config.walkinOf('motel2'), 'a walk-in without a zone is off')
+standAt(rooms)
+spots[5] = { x = rooms.x, y = rooms.y, z = rooms.z }
+r = ask(6, 'placeDoor', 'motel1')
+check(r.result.ok == false, 'doors: somebody without a key cannot unlock')
+r = ask(5, 'placeDoor', 'motel1')
+check(r.result.ok and r.result.open == true and sent[#sent].name == 'frameos:doors' and sent[#sent].args[1].motel1, 'doors: the owner unlocks, everybody is told')
+r = ask(5, 'placeDoor', 'motel1')
+check(r.result.ok and r.result.open == false and not sent[#sent].args[1].motel1, 'doors: ... and locks again')
+r = ask(6, 'doorStates')
+check(r.result.ok and r.result.open.motel1 == nil, 'doors: a new player gets the states')
+-- being inside the zone is being at the place, far from the door circle
+spots[5] = { x = rooms.x + 4, y = rooms.y + 4, z = rooms.z }
+p5.bag = { burger = 1 }
+now = now + 10000
+r = ask(5, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
+check(r.result.ok, 'walk-in: the stash works from inside the zone')
+r = ask(5, 'placeRest', 'motel1')
+check(r.result.ok, 'walk-in: the owner can rest inside the zone')
+spots[5] = { x = rooms.x + 40, y = rooms.y, z = rooms.z }
+r = ask(5, 'placeRest', 'motel1')
+check(r.result.ok == false, 'walk-in: not outside the zone')
+-- the doorbell reaches the owner inside, Y opens for a few seconds
+spots[5] = { x = rooms.x + 3, y = rooms.y + 3, z = rooms.z }
+standAt(rooms)
+spots[6] = nil
+sent = {}
+now = now + 10000
+r = ask(6, 'placeRing', 'motel1')
+check(r.result.ok and sent[#sent].name == 'frameos:doorbell' and sent[#sent].src == 5, 'walk-in doorbell: the owner inside hears it')
+r = ask(6, 'placeDoorOpen', 'motel1')
+check(r.result.ok == false, 'walk-in doorbell: a stranger cannot open the door')
+r = ask(5, 'placeDoorOpen', 'motel1')
+check(r.result.ok and sent[#sent].name == 'frameos:doors' and sent[#sent].args[1].motel1, 'walk-in doorbell: the owner opens it for a moment')
+for _, fn in ipairs(timers) do fn() end
+check(not sent[#sent].args[1].motel1, 'walk-in doorbell: ... and it locks again by itself')
+Config.walkins.motel1 = nil
+
 TriggerClientEvent = oldTrigger
 ask(5, 'placeLeave', 'motel1')
 for _, far in ipairs({ 1, 2, 3, 4, 5, 7 }) do spots[far] = nil end

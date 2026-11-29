@@ -43,11 +43,24 @@ local function openPlace(id)
     local result = nil     -- 'enter', 'rest', 'stash', 'wardrobe'
     local hasInside = Config.shellOf(id) ~= nil and FrameOS.enterPlace ~= nil
     local shell = Config.shellOf(id)
-    local restInside = hasInside and shell.rest ~= nil     -- the bed is inside, so not at the door
+    local walk = Config.walkinOf(id)                       -- a walk-in: the real door, the lock is in the menu
+    local interior = hasInside or walk ~= nil              -- stash and wardrobe are inside, not at the door
+    local restInside = (hasInside and shell.rest ~= nil) or (walk ~= nil and walk.rest ~= nil)
     local leave = false
     closeMenu = function() leave = true end
     local function row(label, text, fn)
         return { label = label, text = function() return text or '' end, enter = fn }
+    end
+
+    local function doorRow()
+        local open = FrameOS.doorsOpen and FrameOS.doorsOpen[id]
+        return row('Door', open and 'unlocked, press to lock' or 'locked, press to unlock', function()
+            local answer = FrameOS.request('placeDoor', id)
+            if answer then
+                FrameOS.notify(answer.open and 'The door is unlocked' or 'The door is locked')
+                Wait(300)
+            end
+        end)
     end
 
     local pages = { main = { title = place.name, build = function()
@@ -69,12 +82,12 @@ local function openPlace(id)
                     end
                 end))
             end
-            if not hasInside then
+            if not interior then
                 table.insert(rows, row('Stash', place.stash .. ' kg'))
             end
         elseif about.state == 'taken' then
             table.insert(rows, row('Locked', 'belongs to ' .. (about.owner or 'someone')))
-            if hasInside then
+            if hasInside or walk then
                 table.insert(rows, row('Ring the doorbell', nil, function()
                     if FrameOS.request('placeRing', id) then
                         FrameOS.notify('You rang the doorbell')
@@ -86,8 +99,11 @@ local function openPlace(id)
             if hasInside and about.open then
                 table.insert(rows, row('Go inside', nil, function() result = 'enter'; leave = true end))
             end
+            if walk and about.open then
+                table.insert(rows, doorRow())
+            end
             if about.open then
-                if not hasInside then
+                if not interior then
                     table.insert(rows, row('Stash', place.stash .. ' kg', function() result = 'stash'; leave = true end))
                 end
             else
@@ -106,7 +122,10 @@ local function openPlace(id)
             if not restInside then
                 table.insert(rows, row('Rest and save', nil, function() result = 'rest'; leave = true end))
             end
-            if not hasInside then   -- with a shell the stash and wardrobe are inside
+            if walk then
+                table.insert(rows, doorRow())
+            end
+            if not interior then   -- with a shell or a walk-in the stash and wardrobe are inside
                 table.insert(rows, row('Stash', place.stash .. ' kg', function() result = 'stash'; leave = true end))
                 table.insert(rows, row('Wardrobe', nil, function() result = 'wardrobe'; leave = true end))
             end

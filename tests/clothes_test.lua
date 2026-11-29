@@ -6,7 +6,7 @@ local function check(c, m) if c then say('ok   ' .. m) else say('FAIL ' .. m); f
 
 Config = {}
 local function run(f) local fn, e = loadfile(f); if not fn then error(e) end; return fn() end
-run('config.lua'); run('data/character.lua'); run('data/clothes.lua'); run('data/places.lua'); run('data/shellcatalog.lua'); run('data/shells.lua')
+run('config.lua'); run('data/character.lua'); run('data/clothes.lua'); run('data/places.lua'); run('data/shellcatalog.lua'); run('data/shells.lua'); run('data/walkins.lua')
 Config.testCommands = true
 
 -- ---------------------------------------------------------- the pretend game

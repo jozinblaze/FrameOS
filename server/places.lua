@@ -182,6 +182,16 @@ function FrameOS.placeInfo(source)
     return info
 end
 
+-- standing inside a walk-in's zone (data/walkins.lua)
+function FrameOS.inWalkin(source, id)
+    local w = Config.walkinOf(id)
+    if not w then return false end
+    local ped = GetPlayerPed(source)
+    if not ped or ped == 0 then return false end
+    local c = GetEntityCoords(ped)
+    return Config.inZone(w.zone, c.x, c.y, c.z)
+end
+
 -- 'owner', 'key' or nil: what you may do here. you must be within range of the door.
 function FrameOS.placeAccess(source, d, id, range)
     local place = type(id) == 'string' and Config.places[id]
@@ -202,7 +212,7 @@ function FrameOS.placeAccess(source, d, id, range)
             end
         end)
     end
-    local here = FrameOS.insidePlace and FrameOS.insidePlace(source) == id    -- inside its shell counts as being there
+    local here = (FrameOS.insidePlace and FrameOS.insidePlace(source) == id) or FrameOS.inWalkin(source, id)   -- inside counts as being there
     if not (here or near(source, place.x, place.y, place.z, range or 6.0)) or not active(entry) then
         return nil
     end
@@ -306,6 +316,7 @@ FrameOS.onAsk('placeLeave', function(source, id)
     d.places[id] = nil
     registry[id] = nil          -- the keys go with it
     saveRegistry()
+    if FrameOS.closeDoorsOf then FrameOS.closeDoorsOf(id) end
     if mine.kind == 'own' then
         local refund = math.floor((place.price or 0) * Config.placeRefund)
         if refund > 0 then
@@ -376,3 +387,60 @@ FrameOS.onAsk('placeKey', function(source, id, action, who)
     end
     return no('Bad request')
 end, { every = 600 })
+
+-- ---------------------------------------------------------------- the locks of walk-in places
+-- every door is locked until the owner or a key holder opens it. nothing is saved: after a restart everything is locked.
+
+local doorsOpen = {}      -- place id -> true while open
+local openToken = {}      -- place id -> number, for doors opened for a few seconds (the doorbell)
+
+local function pushDoors()
+    TriggerClientEvent('frameos:doors', -1, doorsOpen)
+end
+
+local function setDoor(id, open)
+    doorsOpen[id] = open or nil
+    openToken[id] = nil
+    pushDoors()
+end
+
+-- the owner gave the place up: lock it
+function FrameOS.closeDoorsOf(id)
+    if doorsOpen[id] then setDoor(id, false) end
+end
+
+FrameOS.onAsk('doorStates', function()
+    return { ok = true, open = doorsOpen }
+end, { every = 1000 })
+
+FrameOS.onAsk('placeDoor', function(source, id)
+    local d = FrameOS.getPlayer(source)
+    if not Config.walkinOf(id) then
+        return no('This place has no walk-in door')
+    end
+    local role = FrameOS.placeAccess(source, d, id, 4.0)
+    if not role then
+        return no('You have no key')
+    end
+    setDoor(id, not doorsOpen[id])
+    FrameOS.log('places', source, (doorsOpen[id] and 'unlocked ' or 'locked ') .. id)
+    return { ok = true, open = doorsOpen[id] == true }
+end, { every = 500 })
+
+-- Y on the doorbell: open the door for a few seconds
+FrameOS.onAsk('placeDoorOpen', function(source, id)
+    local d = FrameOS.getPlayer(source)
+    if not Config.walkinOf(id) then
+        return no('This place has no walk-in door')
+    end
+    if not FrameOS.placeAccess(source, d, id, 9999.0) then
+        return no('You cannot open the door')
+    end
+    setDoor(id, true)
+    local token = (openToken[id] or 0) + 1
+    openToken[id] = token
+    SetTimeout(Config.placeDoorOpenSeconds * 1000, function()
+        if openToken[id] == token then setDoor(id, false) end
+    end)
+    return { ok = true }
+end, { every = 500 })

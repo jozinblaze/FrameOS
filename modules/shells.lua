@@ -98,6 +98,7 @@ end)
 local ringing = nil    -- { who, name, until }
 
 RegisterNetEvent('frameos:doorbell', function(id, who, name)
+    if Config.walkinOf(id) then return end    -- a walk-in: modules/walkins.lua answers it
     local place = Config.places[id]
     ringing = { who = who, name = name, ends = GetGameTimer() + 20000 }
     FrameOS.notify(name .. ' is at the door of ' .. (place and place.name or 'your place') .. '. Press Y to let them in')
