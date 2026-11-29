@@ -41,6 +41,10 @@ Config.testCommands = true
 -- too. start the window you play with first. leave it false on a live server.
 Config.devSecondProfile = false
 
+-- players can hurt each other (guns, fists, cars). false makes everybody friendly to each other, like a
+-- co-op server. gangs, cops and crims need this on. the game blocks it by default, FrameOS switches it on.
+Config.pvp = true
+
 -- map icons for shops, safehouses, hospitals and your car. false turns them all off.
 Config.showBlips = true
 

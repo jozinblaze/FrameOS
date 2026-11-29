@@ -75,11 +75,28 @@ FrameOS.testCommand('god', 'toggles invincibility', function()
     end
 end)
 
+-- player vs player. by default the game treats other players as friends: bullets do nothing and you can't
+-- even aim to shoot them. two calls turn that off: the session-wide friendly fire option, and the ped's own flag
+-- (the ped changes on spawn and when you change character, so it is set again every few seconds).
+local function setPvp()
+    local on = Config.pvp ~= false
+    NetworkSetFriendlyFireOption(on)
+    SetCanAttackFriendly(PlayerPedId(), on, false)
+end
+
+CreateThread(function()
+    while true do
+        setPvp()
+        Wait(5000)
+    end
+end)
+
 -- on spawn: full health, armor and the starter guns
 FrameOS.onSpawn(function()
     local ped = PlayerPedId()
     SetEntityHealth(ped, GetEntityMaxHealth(ped))
     SetPedArmour(ped, 100)
+    setPvp()
     giveLoadout()
     if godMode then
         SetPlayerInvincible(PlayerId(), true)

@@ -2,6 +2,12 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.15.2 - Players can hurt each other
+- Fix: players could not damage each other, and guns would not even fire when aimed at another player. That is the game's default (other players count as friends); FrameOS never blocked it. basics.lua now turns on friendly fire (NetworkSetFriendlyFireOption) and the ped's own flag (SetCanAttackFriendly), on spawn and every 5 seconds (the ped changes with character and outfit changes)
+- New setting Config.pvp (config.lua, default true). Put Config.pvp = false in local.lua for a co-op style server where nobody can hurt anybody
+- This only allows the damage. Who is a cop or a crook, and what happens when you kill someone, comes later with jobs, gangs and heat
+- tests/pvp_test.lua: on by default, off with the setting, set again on spawn
+
 ## 1.15.1 - /shellview puts you inside the shell
 - Fix: /shellview left you standing on top of the shell. It now puts you at the shell's door inside it (your saved exit, else the new data/shellcatalog.lua, else the middle of the model), faces the right way and waits for the floor to load
 - New data/shellcatalog.lua: the door spot of 120 shells, read from your qb-interior and k4mb1 files (data only, none of their code). standardmotel_shell is not in those files, so the motel uses the exit you measured
