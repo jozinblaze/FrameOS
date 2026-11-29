@@ -30,6 +30,8 @@ local function daysLeft(state)
 end
 
 local busy = false
+local closeMenu = nil
+function FrameOS.closePlaceMenu() if closeMenu then closeMenu() end end   -- shells.lua: you were let in
 
 -- the menu for one place. what you pick is done after the menu closes (rest and stash have screens of their own).
 local function openPlace(id)
@@ -40,7 +42,10 @@ local function openPlace(id)
 
     local result = nil     -- 'enter', 'rest', 'stash', 'wardrobe'
     local hasInside = Config.shellOf(id) ~= nil and FrameOS.enterPlace ~= nil
+    local shell = Config.shellOf(id)
+    local restInside = hasInside and shell.rest ~= nil     -- the bed is inside, so not at the door
     local leave = false
+    closeMenu = function() leave = true end
     local function row(label, text, fn)
         return { label = label, text = function() return text or '' end, enter = fn }
     end
@@ -64,7 +69,9 @@ local function openPlace(id)
                     end
                 end))
             end
-            table.insert(rows, row('Stash', place.stash .. ' kg'))
+            if not hasInside then
+                table.insert(rows, row('Stash', place.stash .. ' kg'))
+            end
         elseif about.state == 'taken' then
             table.insert(rows, row('Locked', 'belongs to ' .. (about.owner or 'someone')))
             if hasInside then
@@ -80,7 +87,9 @@ local function openPlace(id)
                 table.insert(rows, row('Go inside', nil, function() result = 'enter'; leave = true end))
             end
             if about.open then
-                table.insert(rows, row('Stash', place.stash .. ' kg', function() result = 'stash'; leave = true end))
+                if not hasInside then
+                    table.insert(rows, row('Stash', place.stash .. ' kg', function() result = 'stash'; leave = true end))
+                end
             else
                 table.insert(rows, row('Locked', 'the rent is not paid'))
             end
@@ -94,9 +103,13 @@ local function openPlace(id)
             if hasInside then
                 table.insert(rows, row('Go inside', nil, function() result = 'enter'; leave = true end))
             end
-            table.insert(rows, row('Rest and save', nil, function() result = 'rest'; leave = true end))
-            table.insert(rows, row('Stash', place.stash .. ' kg', function() result = 'stash'; leave = true end))
-            table.insert(rows, row('Wardrobe', nil, function() result = 'wardrobe'; leave = true end))
+            if not restInside then
+                table.insert(rows, row('Rest and save', nil, function() result = 'rest'; leave = true end))
+            end
+            if not hasInside then   -- with a shell the stash and wardrobe are inside
+                table.insert(rows, row('Stash', place.stash .. ' kg', function() result = 'stash'; leave = true end))
+                table.insert(rows, row('Wardrobe', nil, function() result = 'wardrobe'; leave = true end))
+            end
             table.insert(rows, row('Keys', #((about and about.keys) or {}) .. ' given out', function() M.openPage('keys') end))
             if state.kind == 'rent' then
                 local days = daysLeft(state)
@@ -141,6 +154,7 @@ local function openPlace(id)
         root = function() leave = true end,
     })
     FrameOS.uiHidden = false
+    closeMenu = nil
     FreezeEntityPosition(PlayerPedId(), false)
     busy = false
     if not ok then

@@ -247,6 +247,19 @@ FrameOS.testCommand('setjobspot', 'moves a job clock-in spot to where you stand,
     FrameOS.notify('Spot saved for ' .. Jobs[id].label)
 end)
 
+-- forgets the spot you placed in game, so the one in data/jobs.lua is used again
+FrameOS.testCommand('clearjobspot', 'goes back to the spot in data/jobs.lua, example: /clearjobspot courier', function(source, args)
+    local id = args[1] and string.lower(args[1])
+    if not id or not Jobs[id] then
+        FrameOS.notify('Usage: /clearjobspot <job>  (see /job)')
+        return
+    end
+    spots[id] = nil
+    FrameOS.save('jobspots', spots)
+    rebuildBlips()
+    FrameOS.notify(Jobs[id].label .. ' uses the spot from data/jobs.lua')
+end)
+
 FrameOS.addExport(function()
     local lines = { '-- job spots: paste these at the bottom of data/jobs.lua instead of config.lua' }
     for id, s in pairs(spots) do

@@ -2,6 +2,14 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.15.3 - Job spots in the file, shell door menu cleanup
+- The courier and pimp spots are now in data/jobs.lua (courier at the docks, pimp at the motel end), so every game and every window sees them, not only the one you placed them in. To move one later: stand there, /setjobspot <job>, /exportpresets, paste the line in data/jobs.lua. The pimp spot stays off the map (criminal job). A spot you placed in game wins over the file, so there is a new /clearjobspot <job> that forgets it and goes back to the file
+- With a shell, the place door menu no longer has the stash, the wardrobe or (when the shell has a rest spot) Rest and save. Those are inside now. Key holders just get Go inside. A free place no longer lists a stash either
+- New optional shell spot rest (the bed): a circle inside, E to rest and save, owner only (new ask placeRest). Set it with /shellsave rest and paste the line in data/shells.lua. Until you set it, Rest and save stays in the door menu
+- Fix: a guest let in through the doorbell still had the door menu open on their screen. It closes as they come in
+- The motel room spots are the measured ones (exit, stash, wardrobe and the bed). Rest and save is now inside the room, so it is gone from the door menu. Two windows with rooms next to each other do not see each other (tested in game)
+- tests: door menu closes when let in, the rest spot, owner only rest, the shell tests moved before the final summary line (they were not running)
+
 ## 1.15.2 - Players can hurt each other
 - Fix: players could not damage each other, and guns would not even fire when aimed at another player. That is the game's default (other players count as friends); FrameOS never blocked it. basics.lua now turns on friendly fire (NetworkSetFriendlyFireOption) and the ped's own flag (SetCanAttackFriendly), on spawn and every 5 seconds (the ped changes with character and outfit changes)
 - New setting Config.pvp (config.lua, default true). Put Config.pvp = false in local.lua for a co-op style server where nobody can hurt anybody

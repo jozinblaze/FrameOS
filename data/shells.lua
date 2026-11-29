@@ -10,6 +10,8 @@
 --                          exit      the circle you press E at to leave
 --                          stash     the circle you press G at for the stash
 --                          wardrobe  the circle you press H at for the wardrobe
+--                          rest      the circle you press E at to rest and save (the bed). optional: with no rest spot,
+--                                    Rest and save stays in the door menu. with one, it moves inside and leaves the door menu
 --                        each spot is { x, y, z, h } (h = which way you face when you come in).
 --   a place uses a shell with  shell = 'name'  in data/places.lua (the motel rooms use 'motelroom').
 --
@@ -18,7 +20,7 @@
 -- HOW TO FILL ONE IN (the k4mb1 shell model names are in the shell resource you have):
 --   1. /shellview <model>   spawns that shell and puts you at its door inside it (admin test command). data/shellcatalog.lua
 --      knows the door of the k4mb1 and qb-interior shells; for any other model you are put in the middle of it
---   2. at the door use  /shellsave exit  (enter is optional, it defaults to exit) ;
+--   2. at the door use  /shellsave exit  (enter is optional, it defaults to exit) ; at the bed  /shellsave rest ;
 --      next to where the stash should be  /shellsave stash ; and  /shellsave wardrobe
 --   3. /shellleave takes you back out
 --   4. /exportpresets writes exported_presets.lua in the FrameOS folder with the four spots, paste them in below
@@ -34,6 +36,7 @@ Config.shells = {
         exit = { x = -0.47, y = -2.45, z = -0.57, h = 94.5 },
         stash = { x = 1.49, y = -2.64, z = -0.57, h = 178.5 },
         wardrobe = { x = 1.26, y = 2.55, z = -0.57, h = 358.3 },
+        rest = { x = -0.47, y = 1.23, z = -0.57, h = 173.6 },   -- <- stand at the bed, /shellsave rest, paste it here
     },
 }
 
@@ -52,7 +55,7 @@ function Config.shellOf(placeId)
         local exit = shell.exit or Config.shellDoor(shell.model) or { x = 0.0, y = 0.0, z = 2.0, h = 0.0 }
         return {
             model = shell.model, exit = exit, enter = shell.enter or exit,
-            stash = shell.stash or exit, wardrobe = shell.wardrobe or exit,
+            stash = shell.stash or exit, wardrobe = shell.wardrobe or exit, rest = shell.rest,
         }
     end
     return nil

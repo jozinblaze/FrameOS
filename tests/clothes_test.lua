@@ -6,7 +6,7 @@ local function check(c, m) if c then say('ok   ' .. m) else say('FAIL ' .. m); f
 
 Config = {}
 local function run(f) local fn, e = loadfile(f); if not fn then error(e) end; return fn() end
-run('config.lua'); run('data/character.lua'); run('data/clothes.lua'); run('data/places.lua'); run('data/shells.lua')
+run('config.lua'); run('data/character.lua'); run('data/clothes.lua'); run('data/places.lua'); run('data/shellcatalog.lua'); run('data/shells.lua')
 Config.testCommands = true
 
 -- ---------------------------------------------------------- the pretend game
@@ -80,7 +80,8 @@ function FrameOS.addExport() end
 function FrameOS.load(_, default) return default end
 function FrameOS.save() end
 local objects, teleports = {}, {}
-function RegisterNetEvent() end
+netEvents = {}
+function RegisterNetEvent(name, fn) if fn then netEvents[name] = fn end end
 function CreateObjectNoOffset(m) objects[#objects + 1] = m; return 55 end
 function DeleteObject() objects.deleted = true end
 function SetModelAsNoLongerNeeded() end
@@ -227,14 +228,29 @@ frames(5)
 check(FrameOS.uiHidden == true, 'the safehouse wardrobe opens')
 tap(BACK); frames(10)
 
-os.exit(fails == 0 and 0 or 1)
-
 -- v1.15.1: enter defaults to exit, exit defaults to the catalog, the shipped motel shell is on
 Config.shells.motelroom.model = 'standardmotel_shell'
 local sp = Config.shellOf('motel1')
-check(sp and sp.enter == sp.exit and sp.exit.x == -0.40, 'a shell with no enter arrives at its exit')
+check(sp and sp.enter == sp.exit and sp.exit.x == Config.shells.motelroom.exit.x, 'a shell with no enter arrives at its exit')
 Config.shells.motelroom.exit = nil
 Config.shells.motelroom.model = 'classicmotel_shell'
 check(Config.shellOf('motel1').exit.y == -3.71, 'a shell with no exit takes the catalog door')
 check(Config.shellDoor('shell_trailer').z == 3.30, 'the catalog knows qb-interior shells')
+-- v1.15.3: with a shell, the door menu has no stash, wardrobe or rest; being let in closes it
+Config.shells.motelroom.model = 'shell_test'
+Config.shells.motelroom.rest = { x = 2, y = 2, z = 1, h = 0 }
+FrameOS.data.placeInfo = { motel1 = { state = 'taken', owner = 'Somebody', keys = {} } }
+at = { x = door.x, y = door.y, z = door.z }
+frames(5); tap(E); frames(20)
+check(FrameOS.uiHidden == true, 'the door menu of a place that is not yours opens')
+netEvents['frameos:enterShell']('motel1', { model = 'shell_test', origin = { x = 0, y = 0, z = -100 },
+    enter = { x = 0, y = 0, z = 1, h = 0 }, exit = { x = 0, y = 0, z = 1, h = 0 }, stash = { x = 1, y = 1, z = 1, h = 0 },
+    wardrobe = { x = 1, y = 2, z = 1, h = 0 } })
+frames(80)
+check(FrameOS.insideShell and FrameOS.uiHidden == false, 'let in: the door menu closes and you are inside')
+check(Config.shellOf('motel1').rest.x == 2, 'the shell can have a rest spot')
+Config.shells.motelroom.rest = nil
+Config.shells.motelroom.model = ''
+
 say(fails == 0 and '\nALL PASSED' or ('\n' .. fails .. ' FAILED'))
+os.exit(fails == 0 and 0 or 1)

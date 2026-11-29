@@ -51,7 +51,7 @@ end
 local function shellFor(id)
     local shell = Config.shellOf(id)
     if not shell then return nil end
-    return { model = shell.model, enter = shell.enter, exit = shell.exit, stash = shell.stash, wardrobe = shell.wardrobe,
+    return { model = shell.model, enter = shell.enter, exit = shell.exit, stash = shell.stash, wardrobe = shell.wardrobe, rest = shell.rest,
         origin = Config.shellOrigin }
 end
 
@@ -100,6 +100,19 @@ FrameOS.onAsk('placeExit', function(source)
     bringOut(source)
     FrameOS.log('places', source, 'left ' .. id)
     return { ok = true, door = { x = place.x, y = place.y, z = place.z, h = place.h or 0.0 } }
+end, { every = 500 })
+
+-- resting inside (the bed circle): only the owner, same as the door menu used to be
+FrameOS.onAsk('placeRest', function(source)
+    local id = inside[source]
+    local d = FrameOS.getPlayer(source)
+    if not id then
+        return no('You are not inside a place')
+    end
+    if FrameOS.placeAccess(source, d, id, 9999.0) ~= 'owner' then
+        return no('Only the owner can rest here')
+    end
+    return { ok = true }
 end, { every = 500 })
 
 -- the doorbell: the people inside who may open the door get a ring

@@ -33,16 +33,17 @@ Jobs = {
     -- the first job, mostly to prove the system works. drive around and get paid.
     courier = {
         label = 'Courier', kind = 'legit',
-        spot = { x = 195.17, y = -933.77, z = 29.7 },   -- Legion Square
+        spot = { x = 823.27, y = -2997.15, z = 6.02 },   -- the docks
         blip = { sprite = 477, color = 5 },
         pay = { min = 30, max = 50 }, every = 60000, repPerPay = 10,
     },
 
     -- the pimping job. pick up your girls, drive them to customers, collect, get paid.
     -- it has no "every": it is paid per customer instead of by the timer.
-    -- the spot is not set yet: stand where you want it and use /setjobspot pimp
+    -- the spot is hidden from the map (criminal job). to move it: stand there, /setjobspot pimp, /exportpresets, paste the line here
     pimp = {
         label = 'Pimping', kind = 'criminal',
+        spot = { x = 346.76, y = -199.54, z = 54.22 },
         pay = { min = 100, max = 150 }, repPerPay = 10,
         streakBonus = 20, streakCap = 200,       -- extra per customer in a row (lost when you fail)
         problemChance = 8,                       -- percent of customers that refuse to pay

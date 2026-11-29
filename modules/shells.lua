@@ -84,7 +84,12 @@ end
 -- the server let you in (the doorbell)
 RegisterNetEvent('frameos:enterShell', function(id, spec)
     if not current then
-        CreateThread(function() buildAndEnter(id, spec) end)
+        CreateThread(function()
+            -- the doorbell menu is still open on your screen: close it first
+            if FrameOS.closePlaceMenu then FrameOS.closePlaceMenu() end
+            Wait(150)
+            buildAndEnter(id, spec)
+        end)
     end
 end)
 
@@ -112,6 +117,9 @@ CreateThread(function()
                 { p = spec.stash,    color = { 255, 200, 80 },  text = 'Press ~INPUT_DETONATE~ for the stash' },
                 { p = spec.wardrobe, color = { 160, 255, 160 }, text = 'Press H for the wardrobe' },
             }
+            if spec.rest then
+                points[4] = { p = spec.rest, color = { 150, 190, 255 }, text = 'Press ~INPUT_CONTEXT~ to rest and save' }
+            end
             for index, point in ipairs(points) do
                 local pos = at(spec, point.p)
                 local dist = #(coords - pos)
@@ -126,6 +134,8 @@ CreateThread(function()
                             FrameOS.openStorage('stash', current.id)
                         elseif index == 3 and IsControlJustPressed(0, 74) and FrameOS.openWardrobe then
                             FrameOS.openWardrobe('place', current.id)
+                        elseif index == 4 and IsControlJustPressed(0, 38) and FrameOS.rest then
+                            if FrameOS.request('placeStatus') and FrameOS.request('placeRest') then FrameOS.rest() end
                         end
                     end
                 end
@@ -200,14 +210,14 @@ FrameOS.testCommand('shellview', 'spawns a shell and puts you inside it, example
     end)
 end)
 
-FrameOS.testCommand('shellsave', 'saves where you stand in the shell, example: /shellsave exit (enter, exit, stash or wardrobe)', function(source, args)
+FrameOS.testCommand('shellsave', 'saves where you stand in the shell, example: /shellsave exit (enter, exit, stash, wardrobe or rest)', function(source, args)
     local name = args[1] and string.lower(args[1])
     if not viewing then
         FrameOS.notify('Use /shellview <model> first')
         return
     end
-    if name ~= 'enter' and name ~= 'exit' and name ~= 'stash' and name ~= 'wardrobe' then
-        FrameOS.notify('Usage: /shellsave enter, exit, stash or wardrobe')
+    if name ~= 'enter' and name ~= 'exit' and name ~= 'stash' and name ~= 'wardrobe' and name ~= 'rest' then
+        FrameOS.notify('Usage: /shellsave enter, exit, stash, wardrobe or rest')
         return
     end
     local c = GetEntityCoords(PlayerPedId())
@@ -234,7 +244,7 @@ FrameOS.addExport(function()
     local lines = { '-- shell spots (measured from Config.shellOrigin). paste into the shell in data/shells.lua' }
     for model, spots in pairs(points) do
         table.insert(lines, "-- model '" .. model .. "'")
-        for _, name in ipairs({ 'enter', 'exit', 'stash', 'wardrobe' }) do
+        for _, name in ipairs({ 'enter', 'exit', 'stash', 'wardrobe', 'rest' }) do
             local s = spots[name]
             if s then
                 table.insert(lines, string.format("%s = { x = %.2f, y = %.2f, z = %.2f, h = %.1f },", name, s.x, s.y, s.z, s.h))
