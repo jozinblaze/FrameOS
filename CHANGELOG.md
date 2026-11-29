@@ -2,6 +2,12 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.14.1 - Second test profile
+- Testing with two game windows. Both windows have your license, so FrameOS loaded the same player file twice and the last save won (and the second window felt like the same character with different guns). Now a second connection with a license that is already in is refused, because two windows saving to one file can lose or duplicate items
+- New setting Config.devSecondProfile (put Config.devSecondProfile = true in local.lua, it needs Config.testCommands on): the second window then gets its own character, bank, bag and places (a save called license#2 in playerdata/), its own position, health and weapons on your computer, and it is an admin too. Start the window you normally play with first. It never copies your old local saves, so no duplicated cash. Leave it off on a live server
+- local.lua can now also set devSecondProfile (local.example.lua shows it)
+- tests: the duplicate license refused, the second profile, its own file and admin rights, off when testCommands is off
+
 ## 1.14.0 - One owner per place, keys
 - One owner per place. Who owns which place, the keys and the place stashes now live in one shared file, world/places.json (new world/ folder), so two players can no longer buy the same room or house, and a stash works while its owner is offline. The owner's own save still keeps a copy (what the menu shows), and it is rebuilt from the shared file when the owner joins
 - Keys. The owner opens Keys in the place menu and gives a key to the nearest person (within 5 m), or takes one back. A key holder can open the stash; the wardrobe, resting, renting, paying and giving up stay with the owner. At most 5 keys per place (Config.placeKeysMax). A place that belongs to somebody else shows as Locked with the owner's name

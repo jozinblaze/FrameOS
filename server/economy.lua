@@ -58,7 +58,7 @@ function FrameOS.push(source)
     if d then
         TriggerClientEvent('frameos:data', source, {
             cash = d.cash, bank = d.bank, atmLeft = atmLeft(d), bag = d.bag, owned = d.owned, jobrep = d.jobrep,
-            bagLimit = FrameOS.bagLimit(d), needs = d.needs, character = d.character, wardrobe = d.wardrobe, places = d.places, placeInfo = FrameOS.placeInfo and FrameOS.placeInfo(source) or {}, now = os.time(),
+            bagLimit = FrameOS.bagLimit(d), needs = d.needs, character = d.character, wardrobe = d.wardrobe, profile = FrameOS.profileOf and FrameOS.profileOf(source), places = d.places, placeInfo = FrameOS.placeInfo and FrameOS.placeInfo(source) or {}, now = os.time(),
         })
     end
 end

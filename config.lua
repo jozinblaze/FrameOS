@@ -35,6 +35,12 @@ Config.admins = {}
 -- set this to false for the live server. the player commands stay (inv, use, mycars, respawn, hud).
 Config.testCommands = true
 
+-- testing with two game windows on one computer: both have your license, so normally the second one is
+-- refused (two windows saving to one file would lose or duplicate items). set this to true in local.lua
+-- (with testCommands on) and the second window gets its own character and save (license#2), and is an admin
+-- too. start the window you play with first. leave it false on a live server.
+Config.devSecondProfile = false
+
 -- map icons for shops, safehouses, hospitals and your car. false turns them all off.
 Config.showBlips = true
 

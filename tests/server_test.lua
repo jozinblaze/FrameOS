@@ -63,6 +63,8 @@ function Wait() end
 function RegisterNetEvent(name, fn) handlers[name] = fn end
 function AddEventHandler(name, fn) handlers[name] = handlers[name] or {}; if type(handlers[name]) == 'function' then handlers[name] = { handlers[name] } end table.insert(handlers[name], fn) end
 function TriggerClientEvent(name, src, ...) events[#events + 1] = { name = name, src = src } end
+local dropped = {}
+function DropPlayer(s, why) dropped[#dropped + 1] = s end
 function GetPlayerName(s) return 'P' .. s end
 function GetPlayerIdentifierByType(s) return ids[s] end
 function GetPlayerIdentifiers(s) return { ids[s] } end
@@ -529,6 +531,27 @@ ask(5, 'placeStatus')
 check(FrameOS.placeInfo(5).trailer and FrameOS.placeInfo(5).trailer.state == 'mine' and FrameOS.placeStash('trailer').burger == 4, 'places: an old save is claimed once, with its stash')
 
 for _, far in ipairs({ 1, 2, 3, 4 }) do spots[far] = nil end
+
+-- the same license twice (two game windows)
+ids[7] = 'license:bbb'      -- the same license as player 2 (an admin), who is connected
+local droppedBefore = #dropped
+fire('frameos:join', 7)
+check(#dropped == droppedBefore + 1 and FrameOS.getPlayer(7) == nil, 'a second connection with the same license is refused')
+Config.devSecondProfile = true
+fire('frameos:join', 7)
+local second = FrameOS.getPlayer(7)
+check(second ~= nil and second ~= FrameOS.getPlayer(2) and FrameOS.idOf(7) == 'license:bbb#2', 'devSecondProfile: the second window gets its own profile (license#2)')
+second.cash = 12345; FrameOS.markDirty(7)
+check(FrameOS.getPlayer(2).cash ~= 12345, '... with its own data')
+check(FrameOS.isAdmin(7) == true, '... and it is an admin too')
+check(second.imported == true and FrameOS.profileOf(7) == '2' and FrameOS.profileOf(2) == nil, '... it never imports the old saves, and the client is told it is profile 2')
+fire('playerDropped', 7)
+check(files['playerdata/license_bbb_2.json'] and files['playerdata/license_bbb_2.json']:find('12345'), '... saved in its own file')
+Config.testCommands = false
+fire('frameos:join', 7)
+check(FrameOS.getPlayer(7) == nil, 'devSecondProfile does nothing when testCommands is off')
+Config.testCommands = true
+Config.devSecondProfile = false
 
 -- the store
 check(FrameOS.store.path('playerdata', 'license:ab/c.d') == 'playerdata/license_ab_c_d.json', 'store makes ids file-safe')

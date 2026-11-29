@@ -15,8 +15,8 @@ FrameOS = {}
 
 local resource = GetCurrentResourceName()
 
--- local.lua: YOUR settings for this server (who is an admin, the import switch). it is read here, once,
--- after config.lua, and only these two names can be changed from it. an update never contains this
+-- local.lua: YOUR settings for this server (who is an admin, the import switch, the second test profile). it is read here, once,
+-- after config.lua, and only these names can be changed from it. an update never contains this
 -- file, so copying a new version over your folder can't wipe your admin id any more.
 -- see local.example.lua. a missing file is fine, a broken one is reported and ignored.
 do
@@ -32,7 +32,7 @@ do
         else
             print('[FrameOS] local.lua could not be read: ' .. tostring(err))
         end
-        for _, name in ipairs({ 'admins', 'importEnabled', 'importCashMax' }) do
+        for _, name in ipairs({ 'admins', 'importEnabled', 'importCashMax', 'devSecondProfile' }) do
             if mine[name] ~= nil then
                 Config[name] = mine[name]
             end
@@ -103,7 +103,8 @@ function FrameOS.isAdmin(source)
     if source == 0 then
         return true
     end
-    local id = (records[source] and records[source].id) or licenseOf(source)
+    -- the second test profile (#2, see loadRecord) is the same person, so it is an admin too
+    local id = (records[source] and records[source].base) or licenseOf(source)
     for _, admin in ipairs(Config.admins or {}) do
         if admin == id then
             return true
@@ -137,10 +138,40 @@ local function defaults()
     }
 end
 
+-- true when another connected player already has this license loaded
+local function licenseInUse(license, except)
+    for other, record in pairs(records) do
+        if other ~= except and record.base == license then
+            return record
+        end
+    end
+    return nil
+end
+
 local function loadRecord(source)
-    local id = licenseOf(source)
-    if not id then
+    local base = licenseOf(source)
+    if not base then
         return nil
+    end
+    local id = base
+    -- the same license twice would load the same file twice and the last save would win (items could be
+    -- duplicated or lost). so a second connection with a license that is already in is refused, unless
+    -- Config.devSecondProfile is on (testing with two game windows): it gets its own save, license#2.
+    if licenseInUse(base, source) then
+        if Config.devSecondProfile and Config.testCommands then
+            local n = 2
+            while true do
+                id = base .. '#' .. n
+                local taken = false
+                for other, record in pairs(records) do
+                    if other ~= source and record.id == id then taken = true end
+                end
+                if not taken or n >= 9 then break end
+                n = n + 1
+            end
+        else
+            return nil, 'duplicate'
+        end
     end
     local path = FrameOS.store.path('playerdata', id)
     local data, raw = FrameOS.store.read('playerdata', id)
@@ -159,6 +190,9 @@ local function loadRecord(source)
 
     local fresh = (data == nil)
     data = data or defaults()
+    if fresh and id ~= base then
+        data.imported = true    -- a second test profile never copies the old saves from your computer (the first window did)
+    end
     for key, value in pairs(defaults()) do
         if data[key] == nil then
             data[key] = value
@@ -172,7 +206,7 @@ local function loadRecord(source)
     data.needs.hunger = tonumber(data.needs.hunger) or 100
     data.needs.thirst = tonumber(data.needs.thirst) or 100
 
-    records[source] = { id = id, path = path, data = data, dirty = fresh }
+    records[source] = { id = id, base = base, path = path, data = data, dirty = fresh }
     return records[source]
 end
 
@@ -207,6 +241,12 @@ end
 -- the player's license id, or nil if they have not loaded in yet
 function FrameOS.idOf(source)
     return records[source] and records[source].id
+end
+
+-- '2', '3'... for a second test profile (license#2), nil for everyone else
+function FrameOS.profileOf(source)
+    local record = records[source]
+    return record and record.id ~= record.base and record.id:match('#(%d+)$') or nil
 end
 
 -- the player's data table, or nil if they have not loaded in yet
@@ -263,11 +303,17 @@ end)
 RegisterNetEvent('frameos:join', function()
     local source = source
     if not records[source] then
-        if not loadRecord(source) then
-            FrameOS.log('error', source, 'no license identifier, cannot load data')
+        local loaded, why = loadRecord(source)
+        if not loaded then
+            if why == 'duplicate' then
+                FrameOS.log('error', source, 'this license is already connected, refused')
+                DropPlayer(source, 'Your account is already connected to this server.')
+            else
+                FrameOS.log('error', source, 'no license identifier, cannot load data')
+            end
             return
         end
-        FrameOS.log('join', source, 'data loaded')
+        FrameOS.log('join', source, 'data loaded' .. (loaded.id ~= loaded.base and ' (second test profile ' .. loaded.id .. ')' or ''))
     end
     -- tell the client whether its old saves were copied up yet, then send its data
     TriggerClientEvent('frameos:joined', source, records[source].data.imported)

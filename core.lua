@@ -30,14 +30,23 @@ function FrameOS.message(sender, subject, text)
     PlaySoundFrontend(-1, 'Text_Arrive_Tone', 'Phone_SoundSet_Default', true)
 end
 
+-- the saved state of your character (where you are, health, weapons) is kept per profile, so the second
+-- test window (Config.devSecondProfile, see server/core.lua) does not share it with the first. FrameOS.profileTag
+-- is '' for everyone else, and '_2' and so on for a second test profile (link.lua sets it when the data arrives).
+FrameOS.profileTag = ''
+local perProfile = { state = true }
+local function kvpName(key)
+    return 'frameos_' .. key .. (perProfile[key] and FrameOS.profileTag or '')
+end
+
 -- saves any table or value under a name (survives restarts)
 function FrameOS.save(key, value)
-    SetResourceKvp('frameos_' .. key, json.encode(value))
+    SetResourceKvp(kvpName(key), json.encode(value))
 end
 
 -- reads it back. if nothing was saved yet, you get the default
 function FrameOS.load(key, default)
-    local saved = GetResourceKvpString('frameos_' .. key)
+    local saved = GetResourceKvpString(kvpName(key))
     if saved then
         return json.decode(saved)
     end
@@ -172,7 +181,7 @@ end
 
 -- forgets a saved value completely
 function FrameOS.forget(key)
-    DeleteResourceKvp('frameos_' .. key)
+    DeleteResourceKvp(kvpName(key))
 end
 
 -- shows the little help text in the top left of the screen
