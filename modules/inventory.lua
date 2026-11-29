@@ -58,6 +58,17 @@ function FrameOS.applyItem(name)
     FrameOS.notify('Got ' .. item.label)
 end
 
+-- how much your bag weighs now (kg)
+function FrameOS.bagWeight()
+    local total = 0
+    for name, count in pairs(FrameOS.data.bag or {}) do
+        if Items[name] and Items[name].weight then
+            total = total + Items[name].weight * count
+        end
+    end
+    return total
+end
+
 function FrameOS.useItem(name)
     local item = Items[name]
     if not item then
@@ -106,7 +117,7 @@ function FrameOS.useItem(name)
     end
     FrameOS.notify('Used ' .. item.label)
     if FrameOS.playUseAnimation then
-        FrameOS.playUseAnimation(answer)
+        FrameOS.playUseAnimation(answer, name)
     end
 end
 
@@ -122,12 +133,7 @@ FrameOS.command('inv', 'shows what is in your bag', function()
     if #lines == 0 then
         FrameOS.notify('Your bag is empty')
     else
-        local total = 0
-        for name, count in pairs(FrameOS.data.bag) do
-            if Items[name] and Items[name].weight then
-                total = total + Items[name].weight * count
-            end
-        end
+        local total = FrameOS.bagWeight()
         FrameOS.notify(string.format('Bag %.1f/%.1f kg: ', total, FrameOS.bagLimit()) .. table.concat(lines, ', '))
     end
 end)

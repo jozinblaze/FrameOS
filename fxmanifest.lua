@@ -20,6 +20,7 @@ shared_scripts {
     'data/shells.lua',
     'data/walkins.lua',
     'data/garages.lua',
+    'data/useanims.lua',
 }
 
 -- the server side. server/core.lua must come first.

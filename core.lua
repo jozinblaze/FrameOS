@@ -123,6 +123,12 @@ end
 -- asks for a model and waits until it is loaded, but never forever.
 -- returns true if it loaded, false if the model doesn't exist or took too long.
 -- (a model that never loads used to freeze a shop or garage menu for good)
+-- on foot and alive. circles and their help lines use this: no "Press E" while you sit in a car or lie dead
+function FrameOS.onFoot()
+    local ped = PlayerPedId()
+    return not IsPedInAnyVehicle(ped, false) and not IsEntityDead(ped)
+end
+
 function FrameOS.loadModel(model, timeout)
     if not IsModelInCdimage(model) then
         return false

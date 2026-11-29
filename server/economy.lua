@@ -218,7 +218,7 @@ end, { every = 1000 })
 
 -- ---------------------------------------------------------------- shops
 
-FrameOS.onAsk('buyItem', function(source, shopId, itemName, claimedStock)
+FrameOS.onAsk('buyItem', function(source, shopId, itemName, claimedStock, qty)
     local d = data(source)
     local shop, why = findShop(source, shopId, 'items', claimedStock)
     if not shop then
@@ -229,11 +229,17 @@ FrameOS.onAsk('buyItem', function(source, shopId, itemName, claimedStock)
     if not price then
         return no('They do not sell that')
     end
-    -- check the bag has room BEFORE taking money (weapons and ammo don't go in the bag)
-    if not (item.weapon or item.ammoFor) and FrameOS.weightOf(d.bag) + (item.weight or 0) > FrameOS.bagLimit(d) + 0.0001 then
-        return no('Your bag is too heavy')
+    -- how many: Enter in the shop buys one, Shift+Enter picks an amount. 1 to 99, and a weapon is always one
+    qty = tonumber(qty) or 1
+    if qty ~= math.floor(qty) or qty < 1 or qty > 99 then
+        return no('Pick an amount from 1 to 99')
     end
-    if not FrameOS.takeCash(source, price, 'bought ' .. itemName .. ' at ' .. tostring(shopId)) then
+    if item.weapon then qty = 1 end
+    -- check the bag has room BEFORE taking money (weapons and ammo don't go in the bag)
+    if not (item.weapon or item.ammoFor) and FrameOS.weightOf(d.bag) + (item.weight or 0) * qty > FrameOS.bagLimit(d) + 0.0001 then
+        return no(qty > 1 and 'Your bag cannot carry that many' or 'Your bag is too heavy')
+    end
+    if not FrameOS.takeCash(source, price * qty, 'bought ' .. qty .. ' ' .. itemName .. ' at ' .. tostring(shopId)) then
         return no('Not enough cash')
     end
 
@@ -245,11 +251,11 @@ FrameOS.onAsk('buyItem', function(source, shopId, itemName, claimedStock)
     elseif item.ammoFor then
         kind = 'ammo'
     else
-        d.bag[itemName] = (d.bag[itemName] or 0) + 1
+        d.bag[itemName] = (d.bag[itemName] or 0) + qty
         FrameOS.markDirty(source)
         FrameOS.push(source)
     end
-    return { ok = true, kind = kind, name = itemName }
+    return { ok = true, kind = kind, name = itemName, count = qty }
 end, { every = 150 })
 
 FrameOS.onAsk('buyVehicle', function(source, shopId, model, claimedStock)

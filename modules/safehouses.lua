@@ -84,7 +84,7 @@ CreateThread(function()
                     255, 120, 200, 150,
                     false, false, 2, false, nil, nil, false)
 
-                if dist < 1.5 then
+                if dist < 1.5 and FrameOS.onFoot() then
                     -- ~INPUT_CONTEXT~ turns into the E key icon
                     FrameOS.help('Press ~INPUT_CONTEXT~ to rest at ' .. name .. ', H for the wardrobe')
                     if IsControlJustPressed(0, 38) then   -- 38 is the E key

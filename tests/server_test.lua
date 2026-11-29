@@ -692,5 +692,37 @@ d.cash = 5
 r = ask(2, 'buyItem', 'nosuchshop', 'burger')
 check(r.result.ok == false, 'unknown shop is refused')
 
+-- buying an amount (Shift + Enter in the shop)
+do
+    local d = FrameOS.getPlayer(2)
+    local shopId, shop
+    for id, sh in pairs(Config.shops) do
+        if sh.type == 'items' and (sh.stock or 'normal') == 'normal' then shopId, shop = id, sh break end
+    end
+    spots[2] = { x = shop.x, y = shop.y, z = shop.z }
+    d.cash = 1000
+    d.bag = {}
+    local water = Config.stock.normal and 'water'
+    local price
+    for _, entry in ipairs(Config.stock[shop.stock or 'normal']) do
+        if entry == 'water' then price = Items.water.price elseif type(entry) == 'table' and entry.name == 'water' then price = entry.price end
+    end
+    r = ask(2, 'buyItem', shopId, 'water', nil, 5)
+    check(r.result.ok and d.bag.water == 5 and d.cash == 1000 - 5 * price, 'shop: five at once costs five times the price')
+    now = now + 1000
+    r = ask(2, 'buyItem', shopId, 'water')
+    check(r.result.ok and d.bag.water == 6, 'shop: no amount buys one')
+    for _, bad in ipairs({ 0, 100, 2.5, -1 }) do
+        now = now + 1000
+        r = ask(2, 'buyItem', shopId, 'water', nil, bad)
+        check(r.result.ok == false, 'shop: amount ' .. bad .. ' is refused')
+    end
+    now = now + 1000
+    local cash = d.cash
+    r = ask(2, 'buyItem', shopId, 'water', nil, 99)
+    check(r.result.ok == false and d.cash == cash, 'shop: too heavy for the bag, nothing is charged')
+    spots[2] = nil
+end
+
 say(fails == 0 and '\nALL PASSED' or ('\n' .. fails .. ' FAILED'))
 os.exit(fails == 0 and 0 or 1)

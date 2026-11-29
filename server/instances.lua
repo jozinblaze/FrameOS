@@ -48,11 +48,12 @@ local function setBucket(source, bucket)
 end
 
 -- what the client needs to build the room
-local function shellFor(id)
+local function shellFor(id, role)
     local shell = Config.shellOf(id)
     if not shell then return nil end
+    -- role: 'owner', 'key' or 'guest' (let in by the doorbell). the screen only draws what you may use
     return { model = shell.model, enter = shell.enter, exit = shell.exit, stash = shell.stash, wardrobe = shell.wardrobe, rest = shell.rest,
-        origin = Config.shellOrigin }
+        origin = Config.shellOrigin, role = role }
 end
 
 local function putInside(source, id)
@@ -88,7 +89,7 @@ FrameOS.onAsk('placeEnter', function(source, id)
     end
     putInside(source, id)
     FrameOS.log('places', source, 'went inside ' .. id)
-    return { ok = true, id = id, shell = shellFor(id) }
+    return { ok = true, id = id, shell = shellFor(id, role) }
 end, { every = 800 })
 
 FrameOS.onAsk('placeExit', function(source)
@@ -168,7 +169,7 @@ FrameOS.onAsk('placeLetIn', function(source, ringer)
     rung[ringer] = nil
     putInside(ringer, id)
     FrameOS.log('places', ringer, 'was let into ' .. id .. ' by ' .. (FrameOS.characterName(source) or '?'))
-    TriggerClientEvent('frameos:enterShell', ringer, id, shellFor(id))
+    TriggerClientEvent('frameos:enterShell', ringer, id, shellFor(id, 'guest'))
     return { ok = true }
 end, { every = 500 })
 

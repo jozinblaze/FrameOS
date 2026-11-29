@@ -77,6 +77,7 @@ function FrameOS.request(name, ...)
 end
 function FrameOS.loadModel() return true end
 function FrameOS.addExport() end
+function FrameOS.onFoot() return true end
 function FrameOS.load(_, default) return default end
 function FrameOS.save() end
 local objects, teleports = {}, {}
@@ -249,6 +250,25 @@ netEvents['frameos:enterShell']('motel1', { model = 'shell_test', origin = { x =
 frames(80)
 check(FrameOS.insideShell and FrameOS.uiHidden == false, 'let in: the door menu closes and you are inside')
 check(Config.shellOf('motel1').rest.x == 2, 'the shell can have a rest spot')
+-- v1.17.1: a guest sees no stash circle (nothing to press), the owner does
+local stashCalls = 0
+FrameOS.openStorage = function() stashCalls = stashCalls + 1 end
+at = { x = 1, y = 1, z = -99 }
+frames(5); tap(47); frames(5)
+check(stashCalls == 1, 'inside as the owner: G at the stash opens it')
+at = { x = 0, y = 0, z = -99 }
+frames(5); tap(E); frames(60)
+check(FrameOS.insideShell == nil, 'left the room')
+netEvents['frameos:enterShell']('motel1', { model = 'shell_test', origin = { x = 0, y = 0, z = -100 }, role = 'guest',
+    enter = { x = 0, y = 0, z = 1, h = 0 }, exit = { x = 0, y = 0, z = 1, h = 0 }, stash = { x = 1, y = 1, z = 1, h = 0 },
+    wardrobe = { x = 1, y = 2, z = 1, h = 0 } })
+frames(80)
+at = { x = 1, y = 1, z = -99 }
+frames(5); tap(47); frames(5)
+check(stashCalls == 1, 'inside as a guest: no stash circle, G does nothing')
+at = { x = 0, y = 0, z = -99 }
+frames(5); tap(E); frames(60)
+check(FrameOS.insideShell == nil, 'a guest can always leave')
 Config.shells.motelroom.rest = nil
 Config.shells.motelroom.model = ''
 

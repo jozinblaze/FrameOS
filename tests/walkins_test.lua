@@ -14,7 +14,7 @@ vector3 = function(x, y, z) return setmetatable({ x = x, y = y, z = z }, { __sub
 coords = vector3(3, 3, 30)
 FrameOS = { loaded = true, data = { placeInfo = { aunt = { state = 'mine' } } }, uiHidden = false,
     load = function(_, d) return d end, save = function() end, testCommand = function() end, addExport = function() end,
-    help = function() end, notify = function() end,
+    help = function() end, onFoot = function() return true end, notify = function() end,
     request = function(name, ...) requests[#requests + 1] = { name = name, ... }; if name == 'doorStates' then return { ok = true, open = {} } end return { ok = true } end,
     openStorage = function(kind, id) opened[#opened + 1] = kind .. id end }
 function RegisterNetEvent(name, fn) events[name] = fn end

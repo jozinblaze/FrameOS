@@ -235,7 +235,7 @@ CreateThread(function()
                     local color = owned and { 80, 220, 120 } or { 255, 200, 80 }
                     DrawMarker(1, place.x, place.y, place.z - 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.3, 1.3, 0.5,
                         color[1], color[2], color[3], 140, false, false, 2, false, nil, nil, false)
-                    if dist < 1.5 then
+                    if dist < 1.5 and FrameOS.onFoot() then
                         FrameOS.help('Press ~INPUT_CONTEXT~ for ' .. place.name)
                         if IsControlJustPressed(0, 38) then
                             FrameOS.request('placeStatus')   -- settles the rent first, the new state arrives with the data

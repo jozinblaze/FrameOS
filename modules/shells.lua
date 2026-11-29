@@ -113,13 +113,19 @@ CreateThread(function()
             sleep = 0
             local spec = current.spec
             local coords = GetEntityCoords(PlayerPedId())
+            -- what you may use in here: the owner everything, a key holder the stash, a guest only the way out
+            local role = spec.role or 'owner'
             local points = {
                 { p = spec.exit,     color = { 255, 120, 120 }, text = 'Press ~INPUT_CONTEXT~ to leave' },
-                { p = spec.stash,    color = { 255, 200, 80 },  text = 'Press ~INPUT_DETONATE~ for the stash' },
-                { p = spec.wardrobe, color = { 160, 255, 160 }, text = 'Press H for the wardrobe' },
             }
-            if spec.rest then
-                points[4] = { p = spec.rest, color = { 150, 190, 255 }, text = 'Press ~INPUT_CONTEXT~ to rest and save' }
+            if role == 'owner' or role == 'key' then
+                points[2] = { p = spec.stash, color = { 255, 200, 80 }, text = 'Press ~INPUT_DETONATE~ for the stash' }
+            end
+            if role == 'owner' then
+                points[3] = { p = spec.wardrobe, color = { 160, 255, 160 }, text = 'Press H for the wardrobe' }
+                if spec.rest then
+                    points[4] = { p = spec.rest, color = { 150, 190, 255 }, text = 'Press ~INPUT_CONTEXT~ to rest and save' }
+                end
             end
             for index, point in ipairs(points) do
                 local pos = at(spec, point.p)
@@ -127,7 +133,7 @@ CreateThread(function()
                 if dist < 12.0 then
                     DrawMarker(1, pos.x, pos.y, pos.z - 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.4,
                         point.color[1], point.color[2], point.color[3], 140, false, false, 2, false, nil, nil, false)
-                    if dist < 1.3 then
+                    if dist < 1.3 and FrameOS.onFoot() then
                         FrameOS.help(point.text)
                         if index == 1 and IsControlJustPressed(0, 38) then
                             leave()

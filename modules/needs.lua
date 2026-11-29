@@ -95,40 +95,120 @@ FrameOS.corner(function()
     end
 end)
 
--- an upper-body animation, so you can eat or drink while walking.
--- loops for a moment then stops. nothing happens in a vehicle or if the animation won't load.
-local function playUse(kind)
+-- eating and drinking: an upper-body animation (flag 49), so it works while walking AND in a vehicle, with the item
+-- in your hand. what you hold and how is in data/useanims.lua. the prop is put away when it ends.
+local held = nil     -- the prop in your hand while an animation runs
+
+local function dropProp()
+    if held and DoesEntityExist(held) then
+        DeleteEntity(held)
+    end
+    held = nil
+end
+
+-- puts a prop in the hand with the numbers of an entry. the tool and the animation both use it.
+local function attachProp(entry)
+    dropProp()
+    if not entry.prop then return end
+    local model = joaat(entry.prop)
+    if not FrameOS.loadModel(model, 3000) then return end
     local ped = PlayerPedId()
-    if IsPedInAnyVehicle(ped, false) or IsEntityDead(ped) then
+    local c = GetEntityCoords(ped)
+    held = CreateObject(model, c.x, c.y, c.z + 0.2, true, true, false)
+    SetModelAsNoLongerNeeded(model)
+    local pos, rot = entry.pos or { 0.0, 0.0, 0.0 }, entry.rot or { 0.0, 0.0, 0.0 }
+    AttachEntityToEntity(held, ped, GetPedBoneIndex(ped, entry.bone or 28422),
+        pos[1], pos[2], pos[3], rot[1], rot[2], rot[3], true, true, false, true, 1, true)
+end
+
+local function animFor(name, kind)
+    return Config.useAnims[name] or Config.useAnims['default_' .. kind]
+end
+
+local playing = false
+
+local function playUse(name, kind)
+    local ped = PlayerPedId()
+    if IsEntityDead(ped) or playing then
         return
     end
-    local dict, anim = 'mp_player_inteat@burger', 'mp_player_int_eat_burger'
-    if kind == 'drink' then
-        dict, anim = 'mp_player_intdrink', 'loop_bottle'
-    end
-    RequestAnimDict(dict)
+    local entry = animFor(name, kind)
+    if not entry then return end
+    playing = true
+    RequestAnimDict(entry.dict)
     local waited = 0
-    while not HasAnimDictLoaded(dict) and waited < 2000 do
+    while not HasAnimDictLoaded(entry.dict) and waited < 2000 do
         Wait(10)
         waited = waited + 10
     end
-    if not HasAnimDictLoaded(dict) then
-        return
+    if HasAnimDictLoaded(entry.dict) then
+        local time = entry.time or settings.useTime
+        attachProp(entry)
+        TaskPlayAnim(ped, entry.dict, entry.anim, 4.0, -4.0, time, 49, 0, false, false, false)
+        Wait(time)
+        StopAnimTask(ped, entry.dict, entry.anim, 2.0)
+        RemoveAnimDict(entry.dict)
     end
-    TaskPlayAnim(ped, dict, anim, 4.0, -4.0, settings.useTime, 49, 0, false, false, false)
-    Wait(settings.useTime)
-    StopAnimTask(ped, dict, anim, 2.0)
-    RemoveAnimDict(dict)
+    dropProp()
+    playing = false
 end
 
--- the item module calls this after the server took the item and said what it fed
-function FrameOS.playUseAnimation(answer)
+-- the item module calls this after the server took the item and said what it fed (name is the item)
+function FrameOS.playUseAnimation(answer, name)
     if answer.food or answer.drink then
         CreateThread(function()
-            playUse(answer.food and 'eat' or 'drink')
+            playUse(name, answer.food and 'eat' or 'drink')
         end)
     end
 end
+
+-- live fitting of a prop (admin test tool, see data/useanims.lua)
+local fitted = {}     -- item -> { pos, rot } what you ended up with
+FrameOS.testCommand('propfit', 'holds the prop of an item so you can fit it, example: /propfit burger  or  /propfit burger 0.1 0 0 0 0 90  (/propfit stop)', function(source, args)
+    local name = args[1] and string.lower(args[1])
+    if name == 'stop' then
+        dropProp()
+        ClearPedTasks(PlayerPedId())
+        FrameOS.notify('Prop put away')
+        return
+    end
+    local item = name and Items[name]
+    if not item or not (item.food or item.drink) then
+        FrameOS.notify('Usage: /propfit <food or drink item> [x y z rx ry rz]  or  /propfit stop')
+        return
+    end
+    local entry = {}
+    for k, v in pairs(animFor(name, item.food and 'eat' or 'drink')) do entry[k] = v end
+    if args[7] then
+        entry.pos = { tonumber(args[2]) or 0.0, tonumber(args[3]) or 0.0, tonumber(args[4]) or 0.0 }
+        entry.rot = { tonumber(args[5]) or 0.0, tonumber(args[6]) or 0.0, tonumber(args[7]) or 0.0 }
+    elseif fitted[name] then
+        entry.pos, entry.rot = fitted[name].pos, fitted[name].rot
+    end
+    fitted[name] = { pos = entry.pos, rot = entry.rot }
+    CreateThread(function()
+        RequestAnimDict(entry.dict)
+        local waited = 0
+        while not HasAnimDictLoaded(entry.dict) and waited < 2000 do Wait(10); waited = waited + 10 end
+        attachProp(entry)
+        TaskPlayAnim(PlayerPedId(), entry.dict, entry.anim, 4.0, -4.0, -1, 49, 0, false, false, false)
+        FrameOS.notify(string.format('%s: pos { %.3f, %.3f, %.3f } rot { %.1f, %.1f, %.1f }  (/propfit stop when done)',
+            name, entry.pos[1], entry.pos[2], entry.pos[3], entry.rot[1], entry.rot[2], entry.rot[3]))
+    end)
+end)
+
+FrameOS.addExport(function()
+    local lines = { '-- use animation numbers, replace pos and rot of these items in data/useanims.lua' }
+    local names = {}
+    for name in pairs(fitted) do names[#names + 1] = name end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local f = fitted[name]
+        table.insert(lines, string.format('%s: pos = { %.3f, %.3f, %.3f }, rot = { %.1f, %.1f, %.1f },', name,
+            f.pos[1], f.pos[2], f.pos[3], f.rot[1], f.rot[2], f.rot[3]))
+    end
+    return lines
+end)
 
 -- uses the first food or drink in your bag that would help right now.
 -- kind is 'food' or 'drink'. the best fit is the one that fills the most.

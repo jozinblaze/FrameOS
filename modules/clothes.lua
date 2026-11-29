@@ -424,7 +424,7 @@ CreateThread(function()
                     sleep = 0
                     DrawMarker(1, p.x, p.y, p.z - 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.2, 1.2, 0.5,
                         p.color[1], p.color[2], p.color[3], 140, false, false, 2, false, nil, nil, false)
-                    if dist < 1.5 then
+                    if dist < 1.5 and FrameOS.onFoot() then
                         FrameOS.help(p.text)
                         if IsControlJustPressed(0, 38) then
                             p.open()

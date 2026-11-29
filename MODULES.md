@@ -49,6 +49,7 @@ to split one into its own resource.
 | `data/garages.lua` | public garages, depots and house garages | `Config.garages`, `Config.placeGarages`, `Config.garageOf`, `Config.depotFee`, `Config.mycar` | `places` |
 | `server/garages.lua` | where each owned car is, parking, the depot, giving and transferring cars | asks `garageList`, `garageStore`, `garageTake`, `carOut`, `carClass`, `carTransfer`, `carTransferAccept` | `economy`, `places` |
 | `modules/garages.lua` | the garage circles, parking, the menu, the depot, accepting a car (Y), `/garagespot` | `FrameOS.carWhere(car)` | `menu`, `garage`, `places` |
+| `data/useanims.lua` | what you hold and how when you eat or drink | `Config.useAnims` | `needs` |
 | `modules/walkins.lua` | locking the real doors of walk-in places, the circles inside, the doorbell for walk-ins, the measuring tools | `FrameOS.doorsOpen`; `/zoneadd`, `/walkspot`, `/doorinfo`, `/doorsave` | `link`, `storage`, `clothes` |
 | `data/walkins.lua` | the zone, spots and real doors of each walk-in place, `Config.inZone` | `Config.walkins`, `Config.walkinOf`, `Config.inZone` | `places` |
 | `modules/shells.lua` | building a shell room on your screen, its circles, the doorbell prompt, the shell measuring tools | `FrameOS.enterPlace(id)`, `FrameOS.insideShell`; `/shellview`, `/shellsave`, `/shellleave` | `link`, `storage`, `clothes` |

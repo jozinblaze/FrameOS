@@ -97,6 +97,35 @@ local function browseItems(shop, id)
 
     FreezeEntityPosition(ped, true)
     local index = 1
+    local amount = nil      -- nil: the list. a number: choosing how many of the chosen item (Shift + Enter)
+
+    -- how many of this item you could pay for, at most 99. weapons are one at a time.
+    local function most(entry)
+        local item = Items[entry.name]
+        if item and item.weapon then return 1 end
+        local pay = math.floor(FrameOS.getCash() / math.max(1, entry.price))
+        local room = 99
+        if item and item.weight and item.weight > 0 and not item.ammoFor and FrameOS.bagLimit and FrameOS.bagWeight then
+            room = math.floor((FrameOS.bagLimit() - FrameOS.bagWeight() + 0.0001) / item.weight)
+        end
+        return math.max(1, math.min(99, pay, room))
+    end
+
+    -- pay and take one or several. canGive first so you aren't charged for something you can't take.
+    -- the server checks the shop, the price, the room in your bag and that you are standing there.
+    local function buy(entry, count)
+        if not FrameOS.canGive(entry.name) then return end
+        local answer = FrameOS.request('buyItem', id, entry.name, stockOf(shop), count)
+        if answer then
+            -- ammo is added on your screen, once for each box. everything else the server already put in the bag
+            for _ = 1, (Items[entry.name] and Items[entry.name].ammoFor) and count or 1 do
+                FrameOS.applyItem(entry.name)
+            end
+            if count > 1 then
+                FrameOS.notify('Bought ' .. count .. ' x ' .. entry.label)
+            end
+        end
+    end
 
     while browsing do
         Wait(0)
@@ -122,27 +151,40 @@ local function browseItems(shop, id)
             end
         end
 
-        FrameOS.drawText('Up / Down choose     Enter buy one     Backspace leave', 0.5, 0.64, 0.4, true)
-
-        if IsControlJustPressed(0, 172) then                       -- up arrow
-            index = index - 1
-            if index < 1 then
-                index = #list
-            end
-        elseif IsControlJustPressed(0, 173) then                   -- down arrow
-            index = index % #list + 1
-        elseif IsControlJustPressed(0, 191) or IsControlJustPressed(0, 18) then   -- enter
+        if amount then
             local entry = list[index]
-            -- canGive first so you aren't charged for something you can't take.
-            -- the server checks the shop, the price and that you are standing there.
-            if FrameOS.canGive(entry.name) then
-                local answer = FrameOS.request('buyItem', id, entry.name, stockOf(shop))
-                if answer then
-                    FrameOS.applyItem(entry.name)
-                end
+            FrameOS.drawText('How many?   < ' .. amount .. ' >   ' .. FrameOS.formatMoney(entry.price * amount), 0.5, 0.64, 0.5, true, { 255, 220, 80 })
+            FrameOS.drawText('Left / Right change (Shift = 10)     Enter buy     Backspace cancel', 0.5, 0.68, 0.4, true)
+            if FrameOS.menu.pressed(174) then
+                amount = math.max(1, amount - (IsControlPressed(0, 21) and 10 or 1))
+            elseif FrameOS.menu.pressed(175) then
+                amount = math.min(most(entry), amount + (IsControlPressed(0, 21) and 10 or 1))
+            elseif IsControlJustPressed(0, 191) or IsControlJustPressed(0, 18) then
+                buy(entry, amount)
+                amount = nil
+            elseif IsControlJustPressed(0, 177) then
+                amount = nil
             end
-        elseif IsControlJustPressed(0, 177) then                   -- backspace
-            browsing = false
+        else
+            FrameOS.drawText('Up / Down choose     Enter buy one     Shift + Enter pick an amount     Backspace leave', 0.5, 0.64, 0.4, true)
+
+            if IsControlJustPressed(0, 172) then                       -- up arrow
+                index = index - 1
+                if index < 1 then
+                    index = #list
+                end
+            elseif IsControlJustPressed(0, 173) then                   -- down arrow
+                index = index % #list + 1
+            elseif IsControlJustPressed(0, 191) or IsControlJustPressed(0, 18) then   -- enter
+                local entry = list[index]
+                if IsControlPressed(0, 21) and most(entry) > 1 then     -- Shift + Enter
+                    amount = 1
+                else
+                    buy(entry, 1)
+                end
+            elseif IsControlJustPressed(0, 177) then                   -- backspace
+                browsing = false
+            end
         end
     end
 

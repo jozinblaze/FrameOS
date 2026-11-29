@@ -2,6 +2,14 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.17.1 - Amounts in shops, tooltips that match, eating in a car, props
+- Item shops: Enter still buys one. Shift + Enter opens "How many?": Left / Right change it (hold Shift for 10), Enter buys, Backspace cancels. The most you can pick is what you can pay for and carry (weapons are always one). The server checks it all again (amount 1 to 99, price times the amount, room in the bag, nothing is charged if the bag cannot take it). Ammo boxes are added once per box
+- Tooltips only where the key does something for you. The circle help lines (clothing stores, barbers, wardrobes, place doors, house circles, safehouses) no longer show while you sit in a vehicle or are dead. Inside a shell room the stash, wardrobe and bed circles only draw for the people who can use them: the owner gets all three, a key holder the stash, a guest (let in by the doorbell) only the way out
+- Eating and drinking works in a vehicle, with the same upper-body animation (it does not stop you driving)
+- Props in your hand while you eat or drink, from the new data/useanims.lua: each food and drink has a prop model, a bone and numbers for how it sits (other items use the default for eating or drinking). The numbers are FIRST GUESSES: /propfit <item> puts the prop in your hand, /propfit <item> x y z rx ry rz re-fits it live, /propfit stop puts it away, and /exportpresets writes the numbers you ended up with to paste back
+- tests: the amounts on the server (price, refusals, a bag that cannot carry them), guests and owners in a shell, eating in a car with the prop
+- Not code: for the Hills house, stand at the main door and use /placedoor hills (then /exportpresets, paste into data/places.lua). The circle is then at the door, reachable from both sides
+
 ## 1.17.0 - Garages, depots, giving and transferring cars
 - Public garages from your qb-garages list (data/garages.lua): the car garages, the airport and heli hangars, the boathouses and the big rig parkings. Drive an owned car into a circle and press E and it is parked (the car disappears and is saved there); walk into a circle and press E for the menu of the cars parked there. A car only comes out of the garage it was parked in. A garage only takes what fits it (cars and bikes, air, sea, rig), checked by the vehicle class the game reports. Parking is free and Config.garagePublicMax cars per person per garage. One map icon style per kind, Config.garageBlips = false hides them all
 - Depots (Depot Lot, Air Depot, LSYMC Depot, Big Rig Depot): a car that is OUT (left somewhere, lost, blown up) can be bought back for Config.depotFee. A depot never keeps a car. The depots hide what does not fit them

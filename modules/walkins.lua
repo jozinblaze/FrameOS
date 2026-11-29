@@ -86,7 +86,7 @@ CreateThread(function()
                             if dist < 12.0 then
                                 DrawMarker(1, pos.x, pos.y, pos.z - 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.4,
                                     spot.color[1], spot.color[2], spot.color[3], 140, false, false, 2, false, nil, nil, false)
-                                if dist < 1.3 then
+                                if dist < 1.3 and FrameOS.onFoot() then
                                     FrameOS.help(spot.text)
                                     if IsControlJustPressed(0, spot.key) then
                                         if spot.what == 'stash' and FrameOS.openStorage then
