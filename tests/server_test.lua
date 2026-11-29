@@ -654,6 +654,11 @@ sent = {}
 now = now + 10000
 r = ask(6, 'placeRing', 'motel1')
 check(r.result.ok and sent[#sent].name == 'frameos:doorbell' and sent[#sent].src == 5, 'walk-in doorbell: the owner inside hears it')
+now = now + 10000
+spots[6] = { x = rooms.x + 4, y = rooms.y, z = rooms.z }    -- a door circle inside the zone still rings
+r = ask(6, 'placeRing', 'motel1')
+check(r.result.ok, 'walk-in doorbell: ringing works even when the door circle is inside the zone')
+spots[6] = nil
 r = ask(6, 'placeDoorOpen', 'motel1')
 check(r.result.ok == false, 'walk-in doorbell: a stranger cannot open the door')
 r = ask(5, 'placeDoorOpen', 'motel1')

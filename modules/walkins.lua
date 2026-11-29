@@ -211,6 +211,15 @@ FrameOS.testCommand('walkspot', 'saves where you stand as the stash, wardrobe or
     FrameOS.notify(id .. ': ' .. what .. ' saved')
 end)
 
+FrameOS.testCommand('placedoor', 'saves where you stand as the door circle (the menu) of a place, example: /placedoor aunt', function(source, args)
+    local id = checkPlace(args[1])
+    if not id then return end
+    local c = GetEntityCoords(PlayerPedId())
+    entry(id).circle = { x = c.x, y = c.y, z = c.z, h = GetEntityHeading(PlayerPedId()) }
+    keep()
+    FrameOS.notify(id .. ': door circle saved, /exportpresets gives the numbers for data/places.lua')
+end)
+
 -- the door you are aiming at, or else the closest object within 3 meters
 local function aimedObject()
     local cam = GetGameplayCamCoord()
@@ -271,10 +280,13 @@ end)
 FrameOS.addExport(function()
     local lines = { '-- walk-ins: paste each block into Config.walkins in data/walkins.lua (replace the old one) and restart' }
     local ids = {}
-    for id in pairs(saved) do ids[#ids + 1] = id end
+    for id, e in pairs(saved) do if #e.corners > 0 or e.stash or e.wardrobe or e.rest or #e.doors > 0 or e.circle then ids[#ids + 1] = id end end
     table.sort(ids)
     for _, id in ipairs(ids) do
         local e = saved[id]
+        if e.circle then
+            table.insert(lines, string.format("-- %s door circle, put in its row in data/places.lua:  x = %.2f, y = %.2f, z = %.2f, h = %.1f,", id, e.circle.x, e.circle.y, e.circle.z, e.circle.h))
+        end
         table.insert(lines, id .. ' = {')
         if #e.corners > 0 then
             local pts, lo, hi = {}, 99999, -99999

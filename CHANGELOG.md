@@ -2,6 +2,13 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.16.1 - Your walk-ins in, doorbell fix, /placedoor
+- Your measured walk-ins are in data/walkins.lua: Auntie's house (aunt), the Hills house (hills) and the Sandy trailer (trailer). The Eclipse apartment is not a walk-in (it needs a teleport into its own interior, planned separately)
+- Hills: the zone ceiling is raised from 76.4 to 82. The wardrobe and the bed are upstairs (76.75) and the tool had set the ceiling just under them, so they would not have worked
+- Fix: the doorbell refused to ring when the door circle was inside the zone (all three placeholder circles are). Ringing works from anywhere at the door now
+- New /placedoor <place>: stand outside the front door and save where the door circle (the menu) should be. /exportpresets gives x, y, z, h to put in the place's row in data/places.lua. The circles of aunt, hills and trailer are still the old placeholders, they are inside the houses
+- tests: ringing with the circle inside the zone
+
 ## 1.16.0 - Walk-in places: real doors, zones, locks
 - Walk-in places (Auntie's house, Trevor's trailer, any house MLO): you walk through the real door of the map instead of being moved into a shell. New data/walkins.lua. Each walk-in has a zone (the floor plan seen from above: corners, a floor and a ceiling), the circles inside (stash G, wardrobe H, rest E, owner only for the last two) and its real door objects. A walk-in with no zone is off and the place stays door only like before
 - Door locks. The real doors start LOCKED for everybody. The owner or a key holder uses the new Door row in the door menu to unlock or lock them (the server tells every player, a new player gets the state when they join, nothing is saved: after a restart everything is locked). Giving the place up locks it. The doorbell works for walk-ins too: the owner or a key holder standing inside gets a notification and presses Y to open the door for 30 seconds (Config.placeDoorOpenSeconds)

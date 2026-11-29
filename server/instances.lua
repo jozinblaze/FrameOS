@@ -127,9 +127,6 @@ FrameOS.onAsk('placeRing', function(source, id)
     if inside[source] then
         return no('You are already inside')
     end
-    if FrameOS.inWalkin(source, id) then
-        return no('You are already inside')
-    end
     if not near(source, place.x, place.y, place.z, 4.0) then
         return no('You are not at that door')
     end
