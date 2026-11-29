@@ -509,7 +509,7 @@ end, { every = 300 })
 -- ---------------------------------------------------------------- admin test commands
 
 -- /givecash, /setcash and /giveitem. admins only, and only while Config.testCommands is on.
-FrameOS.onAsk('admin', function(source, action, a, b)
+FrameOS.onAsk('admin', function(source, action, a, b, c)
     if not (Config.testCommands and FrameOS.isAdmin(source)) then
         FrameOS.log('refused', source, 'admin request without permission: ' .. tostring(action))
         return no('Admins only')
@@ -529,11 +529,20 @@ FrameOS.onAsk('admin', function(source, action, a, b)
         FrameOS.log('bank', source, 'admin setbank ' .. d.bank)
         FrameOS.push(source)
     elseif action == 'givecar' and type(a) == 'string' and a:match('^[%w_]+$') and #a <= 32 then
+        -- c is the server id of the player who gets it (nobody: you)
+        local target = tonumber(c) or source
+        local td = data(target)
+        if not td then
+            return no('That player is not in the game')
+        end
         local known = Vehicles[a]
-        local car = newCar(d, a, (known and known.name) or a, (known and known.price) or tonumber(b) or 0)
-        FrameOS.markDirty(source)
-        FrameOS.log('car', source, 'admin givecar ' .. a .. ' plate ' .. car.plate)
-        FrameOS.push(source)
+        local car = newCar(td, a, (known and known.name) or a, (known and known.price) or tonumber(b) or 0)
+        FrameOS.markDirty(target)
+        FrameOS.log('car', source, 'admin givecar ' .. a .. ' plate ' .. car.plate .. ' to ' .. tostring(FrameOS.idOf(target)))
+        FrameOS.push(target)
+        if target ~= source then
+            TriggerClientEvent('frameos:tell', target, 'You were given a ' .. car.name .. ' (' .. car.plate .. ')')
+        end
     elseif action == 'setneeds' and type(a) == 'number' and type(tonumber(b)) == 'number' then
         d.needs.hunger = math.max(0, math.min(100, a))
         d.needs.thirst = math.max(0, math.min(100, tonumber(b)))

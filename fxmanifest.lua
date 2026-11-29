@@ -19,6 +19,7 @@ shared_scripts {
     'data/shellcatalog.lua',
     'data/shells.lua',
     'data/walkins.lua',
+    'data/garages.lua',
 }
 
 -- the server side. server/core.lua must come first.
@@ -28,6 +29,7 @@ server_scripts {
     'server/needs.lua',
     'server/character.lua',
     'server/places.lua',
+    'server/garages.lua',      -- where your cars are, the depot, giving a car away (needs places and economy)
     'server/instances.lua',   -- shell interiors, private instances and the doorbell (needs places)
     'server/clothes.lua',
     'server/economy.lua',
@@ -57,6 +59,7 @@ client_scripts {
     'modules/creator.lua',     -- the creator menu, opened by character.lua when you have no character
     'modules/shells.lua',      -- going inside a shell (before places: the door menu uses it)
     'modules/walkins.lua',     -- walk-in places: real doors, the zone, the circles inside (before places: the door menu uses it)
+    'modules/garages.lua',     -- parking, the depot, house garages (uses the menu, and the place keys)
     'modules/places.lua',      -- rent or buy places (after the clothes: it opens the wardrobe)
     'modules/clothes.lua',     -- clothing stores, barbers and wardrobes (uses the menu and the character)
     'modules/jobs.lua',        -- the job engine, job files come right after it

@@ -7,7 +7,7 @@ local favorites = FrameOS.load('favorites', {})   -- a plain list of model names
 -- puts you in a new car.
 -- at is optional, a spot like { x, y, z, h }. without it the car appears where you stand.
 -- look is optional too, an owned car with a plate, primary and secondary color.
-local function spawnCar(modelName, at, look)
+local function spawnCar(modelName, at, look, keepLast)
     local model = joaat(modelName)
 
     -- make sure it's a real vehicle before doing anything
@@ -33,7 +33,8 @@ local function spawnCar(modelName, at, look)
     end
 
     -- remove the previous car so they don't pile up
-    if lastCar and DoesEntityExist(lastCar) then
+    -- (a garage keeps the others: keepLast)
+    if lastCar and DoesEntityExist(lastCar) and not keepLast then
         DeleteEntity(lastCar)
     end
     if carBlip and DoesBlipExist(carBlip) then
@@ -46,6 +47,11 @@ local function spawnCar(modelName, at, look)
         SetVehicleNumberPlateText(lastCar, look.plate or 'FRAMEOS')
     end
     SetPedIntoVehicle(ped, lastCar, -1)   -- -1 = driver seat
+    -- tell the server what kind of vehicle an owned car is (garages and depots sort by it)
+    if look and look.id then
+        local carId, class = look.id, GetVehicleClass(lastCar)
+        CreateThread(function() FrameOS.ask('carClass', carId, class) end)
+    end
     SetModelAsNoLongerNeeded(model)
 
     -- the icon depends on what kind of vehicle it is, the name is the model's real name
@@ -75,6 +81,16 @@ CreateThread(function()
         Wait(500)
     end
 end)
+
+-- a car was given away or parked: stop tracking it
+function FrameOS.forgetVehicle(entity, plate)
+    if lastCar and ((entity and entity == lastCar) or (plate and DoesEntityExist(lastCar)
+        and (GetVehicleNumberPlateText(lastCar) or ''):match('^%s*(.-)%s*$') == plate)) then
+        lastCar = nil
+        if carBlip and DoesBlipExist(carBlip) then RemoveBlip(carBlip) end
+        carBlip = nil
+    end
+end
 
 -- the vehicles and shop modules use this too
 FrameOS.spawnVehicle = spawnCar

@@ -144,3 +144,8 @@ FrameOS.testCommand('serverstatus', 'asks the server what it knows about you', f
         FrameOS.notify('Server said: ' .. tostring(info))
     end
 end)
+
+-- a short message from the server for somebody else (a car given to you, ...)
+RegisterNetEvent('frameos:tell', function(text)
+    FrameOS.notify(tostring(text))
+end)

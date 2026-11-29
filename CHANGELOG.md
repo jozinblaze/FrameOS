@@ -2,6 +2,16 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.17.0 - Garages, depots, giving and transferring cars
+- Public garages from your qb-garages list (data/garages.lua): the car garages, the airport and heli hangars, the boathouses and the big rig parkings. Drive an owned car into a circle and press E and it is parked (the car disappears and is saved there); walk into a circle and press E for the menu of the cars parked there. A car only comes out of the garage it was parked in. A garage only takes what fits it (cars and bikes, air, sea, rig), checked by the vehicle class the game reports. Parking is free and Config.garagePublicMax cars per person per garage. One map icon style per kind, Config.garageBlips = false hides them all
+- Depots (Depot Lot, Air Depot, LSYMC Depot, Big Rig Depot): a car that is OUT (left somewhere, lost, blown up) can be bought back for Config.depotFee. A depot never keeps a car. The depots hide what does not fit them
+- House garages (Config.placeGarages): the driveway of a place, for the owner and key holders, only their own cars, Config.placeGarages.<place>.capacity cars each. Lose the key (or give the place up) and your car there counts as OUT again, it goes to the depot, nothing is deleted. A house garage with no circle or no spawns is off. Measure one with /garagespot <place> circle (at the driveway), /garagespot <place> spawn (where a car appears, facing the way it should face, as many as you like), /garagespot <place> clear, then /exportpresets and paste the block into data/garages.lua
+- The migration from /mycar: /mycars now also says where each car is parked ("parked at Pillbox Garage Parking" or "out"). Config.mycar (data/garages.lua, true now) lets /mycar bring a car out anywhere. Set it to false when you want garages to be the only way: /mycar then says to use a garage or the depot. /car (the free spawn for testing) is untouched
+- /givecar <model> <player id> gives the car to somebody else (their id is the number the server shows for them), they get a message. The price at the end is now the third argument and only matters for a model that is not in data/vehicles.lua
+- New /transfercar <number> confirm: give one of your cars to the nearest person. They get a message and press Y to accept; the car (and whatever is in its trunk and glovebox) moves to them. The car must be out of the garage, only the receiver can accept, an offer works once
+- Under the hood: the server records which garage each car is in (server/garages.lua), the client tells it a car's class after spawning it, a short server-to-player message (frameos:tell), FrameOS.placeRoleOf for the garages
+- tests/garage_test.lua and tests/garages_client_test.lua: parking, categories, the limit, depots and the fee, house garages and keys, /mycar on and off, giving and transferring cars, the circles and Y on the client
+
 ## 1.16.2 - Hills doors, /zoneinfo
 - Hills doors updated to your seven (the two front doors, the garage-to-house door and the four back doors), with the zone ceiling at 82 (the version you pasted still had 76.4, which is below the wardrobe and the bed upstairs, so they could not show). Paste this file's Hills block over yours
 - New /zoneinfo <place>: shows your height against the zone's floor and ceiling and tells you if a missing circle is the floor plan or the height

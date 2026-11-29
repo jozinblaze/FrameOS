@@ -46,6 +46,9 @@ to split one into its own resource.
 | `modules/character.lua` | putting your saved character on your ped, the spawn flow (character or creator) | `FrameOS.applyCharacter`, `applyLook`, `applyOutfit`, `readOutfitParts`, `/whoami` | `link`, `outfit` (`setModel`) |
 | `modules/menu.lua` | the shared menu: rows, key repeat, camera, controls | `FrameOS.menu` (`choiceRow`, `sliderRow`, `askText`, `camera`, `run`) | `core` (`drawText`) |
 | `data/shellcatalog.lua` | door spot of every known shell model (data only) | `Config.shellCatalog` | none |
+| `data/garages.lua` | public garages, depots and house garages | `Config.garages`, `Config.placeGarages`, `Config.garageOf`, `Config.depotFee`, `Config.mycar` | `places` |
+| `server/garages.lua` | where each owned car is, parking, the depot, giving and transferring cars | asks `garageList`, `garageStore`, `garageTake`, `carOut`, `carClass`, `carTransfer`, `carTransferAccept` | `economy`, `places` |
+| `modules/garages.lua` | the garage circles, parking, the menu, the depot, accepting a car (Y), `/garagespot` | `FrameOS.carWhere(car)` | `menu`, `garage`, `places` |
 | `modules/walkins.lua` | locking the real doors of walk-in places, the circles inside, the doorbell for walk-ins, the measuring tools | `FrameOS.doorsOpen`; `/zoneadd`, `/walkspot`, `/doorinfo`, `/doorsave` | `link`, `storage`, `clothes` |
 | `data/walkins.lua` | the zone, spots and real doors of each walk-in place, `Config.inZone` | `Config.walkins`, `Config.walkinOf`, `Config.inZone` | `places` |
 | `modules/shells.lua` | building a shell room on your screen, its circles, the doorbell prompt, the shell measuring tools | `FrameOS.enterPlace(id)`, `FrameOS.insideShell`; `/shellview`, `/shellsave`, `/shellleave` | `link`, `storage`, `clothes` |

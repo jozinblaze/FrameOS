@@ -224,6 +224,20 @@ function FrameOS.placeAccess(source, d, id, range)
     return nil
 end
 
+-- 'owner', 'key' or nil for a license, wherever the person is (no distance check). the garages use it.
+function FrameOS.placeRoleOf(license, id)
+    local entry = registry[id]
+    if not entry or not active(entry) then
+        return nil
+    end
+    if entry.owner == license then
+        return 'owner'
+    elseif entry.keys and entry.keys[license] then
+        return 'key'
+    end
+    return nil
+end
+
 -- true when you are the owner (and the place is usable). allowKey = a key holder counts too.
 function FrameOS.canUsePlace(source, d, id, range, allowKey)
     local role = FrameOS.placeAccess(source, d, id, range)
@@ -317,6 +331,7 @@ FrameOS.onAsk('placeLeave', function(source, id)
     registry[id] = nil          -- the keys go with it
     saveRegistry()
     if FrameOS.closeDoorsOf then FrameOS.closeDoorsOf(id) end
+    if FrameOS.carsLeaveGarage then FrameOS.carsLeaveGarage(d, 'place:' .. id) end
     if mine.kind == 'own' then
         local refund = math.floor((place.price or 0) * Config.placeRefund)
         if refund > 0 then
