@@ -2,6 +2,11 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.16.2 - Hills doors, /zoneinfo
+- Hills doors updated to your seven (the two front doors, the garage-to-house door and the four back doors), with the zone ceiling at 82 (the version you pasted still had 76.4, which is below the wardrobe and the bed upstairs, so they could not show). Paste this file's Hills block over yours
+- New /zoneinfo <place>: shows your height against the zone's floor and ceiling and tells you if a missing circle is the floor plan or the height
+- /exportpresets now counts the stash, wardrobe and bed heights when it works out a zone's floor and ceiling, so a bed upstairs no longer ends up above the ceiling (and the ceiling is the highest point plus 3.5)
+
 ## 1.16.1 - Your walk-ins in, doorbell fix, /placedoor
 - Your measured walk-ins are in data/walkins.lua: Auntie's house (aunt), the Hills house (hills) and the Sandy trailer (trailer). The Eclipse apartment is not a walk-in (it needs a teleport into its own interior, planned separately)
 - Hills: the zone ceiling is raised from 76.4 to 82. The wardrobe and the bed are upstairs (76.75) and the tool had set the ceiling just under them, so they would not have worked

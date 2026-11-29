@@ -197,6 +197,29 @@ FrameOS.testCommand('zoneclear', 'forgets all corners, example: /zoneclear aunt'
     FrameOS.notify(id .. ': corners cleared')
 end)
 
+-- why is a circle not showing? this says where you are against the zone, and your height against its floor and ceiling
+FrameOS.testCommand('zoneinfo', 'tells you if you are inside the zone of a walk-in, example: /zoneinfo hills', function(source, args)
+    local id = args[1] and string.lower(args[1])
+    local w = id and Config.walkins[id]
+    if not w or not w.zone then
+        FrameOS.notify('Usage: /zoneinfo <place>  (a place that has a zone in data/walkins.lua)')
+        return
+    end
+    local c = GetEntityCoords(PlayerPedId())
+    local flat = Config.inZone({ points = w.zone.points }, c.x, c.y, nil)
+    local high = Config.inZone(w.zone, c.x, c.y, c.z)
+    local text = string.format('%s: you are at height %.2f, the zone goes from %.1f to %.1f. ', id, c.z, w.zone.minZ or -9999, w.zone.maxZ or 9999)
+    if high then
+        text = text .. 'You are inside.'
+    elseif flat then
+        text = text .. 'Inside the floor plan but outside the height: change minZ or maxZ.'
+    else
+        text = text .. 'Outside the floor plan.'
+    end
+    print('[FrameOS] ' .. text)
+    FrameOS.notify(text)
+end)
+
 FrameOS.testCommand('walkspot', 'saves where you stand as the stash, wardrobe or rest, example: /walkspot aunt stash', function(source, args)
     local id = checkPlace(args[1])
     local what = args[2] and string.lower(args[2])
@@ -293,6 +316,10 @@ FrameOS.addExport(function()
             for _, c in ipairs(e.corners) do
                 pts[#pts + 1] = string.format('{ x = %.2f, y = %.2f }', c.x, c.y)
                 lo = math.min(lo, c.z); hi = math.max(hi, c.z)
+            end
+            -- the floor and the ceiling also have to include every spot (a bed upstairs is higher than the corners)
+            for _, what in ipairs({ 'stash', 'wardrobe', 'rest' }) do
+                if e[what] then lo = math.min(lo, e[what].z); hi = math.max(hi, e[what].z) end
             end
             table.insert(lines, string.format('    zone = { points = { %s }, minZ = %.1f, maxZ = %.1f },', table.concat(pts, ', '), lo - 1.5, hi + 3.5))
         end

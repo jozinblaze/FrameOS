@@ -17,6 +17,7 @@
 --   2. stand at the stash, the wardrobe and the bed:  /walkspot <place> stash   (or wardrobe, or rest)
 --   3. aim at a door (the crosshair on it) and use  /doorinfo  to see what it is, then  /doorsave <place>  to keep it.
 --      a double door is two saves, one for each side. /doorclear <place> forgets them
+--   if a circle does not show, stand there and use  /zoneinfo <place>: it says if it is the floor plan or the height
 --   3b. outside the front door, /placedoor <place> saves where the door circle (the menu) should be, as x, y, z, h
 --   4. /exportpresets writes exported_presets.lua in the FrameOS folder with a full block for each place.
 --      paste the blocks below, replacing the empty one, and restart the resource.
@@ -30,18 +31,19 @@ Config.walkins = {
         stash = { x = -17.06, y = -1430.36, z = 31.10 },
         wardrobe = { x = -18.45, y = -1438.90, z = 31.10 },
         rest = { x = -18.01, y = -1440.72, z = 31.10 },
-        doors = {{ model = 520341586, x = -14.87, y = -1441.18, z = 31.19 },},
+        doors = { { model = 520341586, x = -14.87, y = -1441.18, z = 31.19 } },
     },
     hills = {
-        zone = { points = { { x = -816.90, y = 189.37 }, { x = -814.86, y = 183.15 }, { x = -818.83, y = 181.39 }, { x = -819.17, y = 179.56 }, { x = -817.68, y = 175.63 }, { x = -814.04, y = 169.07 }, { x = -811.68, y = 162.76 }, { x = -809.45, y = 157.33 }, { x = -800.09, y = 161.07 }, { x = -802.38, y = 167.18 }, { x = -790.85, y = 170.99 }, { x = -792.09, y = 178.31 }, { x = -796.53, y = 190.13 }, { x = -805.81, y = 186.54 }, { x = -808.22, y = 192.71 } }, minZ = 70.0, maxZ = 82.4 },
+        -- maxZ is 82 on purpose: the wardrobe and the bed are upstairs (ped height 76.75). /zoneinfo hills shows your height and the limits
+        zone = { points = { { x = -816.90, y = 189.37 }, { x = -814.86, y = 183.15 }, { x = -818.83, y = 181.39 }, { x = -819.17, y = 179.56 }, { x = -817.68, y = 175.63 }, { x = -814.04, y = 169.07 }, { x = -811.68, y = 162.76 }, { x = -809.45, y = 157.33 }, { x = -800.09, y = 161.07 }, { x = -802.38, y = 167.18 }, { x = -790.85, y = 170.99 }, { x = -792.09, y = 178.31 }, { x = -796.53, y = 190.13 }, { x = -805.81, y = 186.54 }, { x = -808.22, y = 192.71 } }, minZ = 70.0, maxZ = 82.0 },
         stash = { x = -804.81, y = 177.38, z = 72.83 },
         wardrobe = { x = -811.64, y = 175.17, z = 76.75 },
         rest = { x = -813.76, y = 179.81, z = 76.75 },
         doors = {
-            { model = -1686014385, x = -816.11, y = 177.51, z = 72.83 },
+            { model = -1686014385, x = -816.11, y = 177.51, z = 72.83 },    -- the front double door
             { model = 159994461, x = -816.72, y = 179.10, z = 72.83 },
-            { model = -1563640173, x = -806.28, y = 186.02, z = 72.62 },
-            { model = 1245831483, x = -794.19, y = 182.57, z = 73.04 },
+            { model = -1563640173, x = -806.28, y = 186.02, z = 72.62 },    -- from the garage into the house
+            { model = 1245831483, x = -794.19, y = 182.57, z = 73.04 },     -- the back double doors
             { model = -1454760130, x = -793.39, y = 180.51, z = 73.04 },
             { model = 1245831483, x = -794.51, y = 178.01, z = 73.04 },
             { model = -1454760130, x = -796.57, y = 177.22, z = 73.04 },
