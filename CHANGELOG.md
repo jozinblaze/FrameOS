@@ -2,6 +2,12 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.15.1 - /shellview puts you inside the shell
+- Fix: /shellview left you standing on top of the shell. It now puts you at the shell's door inside it (your saved exit, else the new data/shellcatalog.lua, else the middle of the model), faces the right way and waits for the floor to load
+- New data/shellcatalog.lua: the door spot of 120 shells, read from your qb-interior and k4mb1 files (data only, none of their code). standardmotel_shell is not in those files, so the motel uses the exit you measured
+- A shell no longer needs enter: it defaults to exit (single door shells), and exit defaults to the catalog spot for the model. Stash and wardrobe fall back to the door too. The motel room in data/shells.lua is now filled in with your standardmotel_shell numbers and is ON
+- tests: enter defaults to exit, exit defaults to the catalog
+
 ## 1.15.0 - Shell interiors, doorbell, private creator
 - Shell interiors (the engine). A place can use a shell: a prop from a shell resource (your k4mb1 ones) that each game spawns far away from the map. The door is only a prompt: the owner or a key holder presses E at it and picks Go inside. Everybody in a place is in that place's own private instance (a routing bucket: room 5 is built at the same spot for everybody but nobody sees anybody else's, and there are no street peds or cars in it). Inside, circles for leaving (E), the stash (G) and the wardrobe (H). Logging out inside a room saves the door as your position, so you never come back under the map
 - The doorbell. At a door that is not yours the menu offers Ring the doorbell. The owner or a key holder who is inside gets a notification and presses Y to let that person in; the guest joins the room, can look around and leave, but cannot use the stash or wardrobe. Nobody inside means nobody answers

@@ -16,6 +16,7 @@ shared_scripts {
     'data/character.lua',
     'data/clothes.lua',
     'data/places.lua',
+    'data/shellcatalog.lua',
     'data/shells.lua',
 }
 

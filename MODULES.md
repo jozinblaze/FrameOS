@@ -45,6 +45,7 @@ to split one into its own resource.
 | `modules/needs.lua` | hunger and thirst effects, the status line, `/eat`, `/drink`, `/needs` | `FrameOS.playUseAnimation` | `link`, `inventory` (`useItem`), `core` (`corner`) |
 | `modules/character.lua` | putting your saved character on your ped, the spawn flow (character or creator) | `FrameOS.applyCharacter`, `applyLook`, `applyOutfit`, `readOutfitParts`, `/whoami` | `link`, `outfit` (`setModel`) |
 | `modules/menu.lua` | the shared menu: rows, key repeat, camera, controls | `FrameOS.menu` (`choiceRow`, `sliderRow`, `askText`, `camera`, `run`) | `core` (`drawText`) |
+| `data/shellcatalog.lua` | door spot of every known shell model (data only) | `Config.shellCatalog` | none |
 | `modules/shells.lua` | building a shell room on your screen, its circles, the doorbell prompt, the shell measuring tools | `FrameOS.enterPlace(id)`, `FrameOS.insideShell`; `/shellview`, `/shellsave`, `/shellleave` | `link`, `storage`, `clothes` |
 | `modules/places.lua` | the place circles and their menu (rent, rest, stash, wardrobe, give up) | | `menu`, `safehouses` (`FrameOS.rest`), `storage` (`openStorage`), `clothes` (`openWardrobe`) |
 | `modules/clothes.lua` | the clothing store, barber and wardrobe menus and circles | `FrameOS.openSafehouseWardrobe(name)` (bag prices come from `Config.bags`) | `menu`, `character`, `link`, `safehouses` |

@@ -99,6 +99,7 @@ FrameOS.data = { character = {
     look = { mother = 21, father = 0, shapeMix = 0.5, skinMix = 0.5, features = {}, overlays = {}, hair = { style = 1, color = 2, highlight = 3 }, eyes = 0 },
     outfit = { parts = { { id = 11, drawable = 11, texture = 0 } }, props = {} } }, wardrobe = {} }
 FrameOS.loaded = true
+Config.shells.motelroom.model = ''
 run('modules/clothes.lua'); run('modules/shells.lua'); run('modules/places.lua')
 
 local function frames(n) for _ = 1, n do for _, co in ipairs(threads) do if coroutine.status(co) ~= 'dead' then assert(coroutine.resume(co)) end end end end
@@ -226,5 +227,14 @@ frames(5)
 check(FrameOS.uiHidden == true, 'the safehouse wardrobe opens')
 tap(BACK); frames(10)
 
-say(fails == 0 and '\nALL PASSED' or ('\n' .. fails .. ' FAILED'))
 os.exit(fails == 0 and 0 or 1)
+
+-- v1.15.1: enter defaults to exit, exit defaults to the catalog, the shipped motel shell is on
+Config.shells.motelroom.model = 'standardmotel_shell'
+local sp = Config.shellOf('motel1')
+check(sp and sp.enter == sp.exit and sp.exit.x == -0.40, 'a shell with no enter arrives at its exit')
+Config.shells.motelroom.exit = nil
+Config.shells.motelroom.model = 'classicmotel_shell'
+check(Config.shellOf('motel1').exit.y == -3.71, 'a shell with no exit takes the catalog door')
+check(Config.shellDoor('shell_trailer').z == 3.30, 'the catalog knows qb-interior shells')
+say(fails == 0 and '\nALL PASSED' or ('\n' .. fails .. ' FAILED'))

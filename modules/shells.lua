@@ -174,9 +174,29 @@ FrameOS.testCommand('shellview', 'spawns a shell and puts you inside it, example
         viewing = { before = GetEntityCoords(ped), model = args[1] }
         viewing.object = CreateObjectNoOffset(model, origin.x, origin.y, origin.z, false, false, false)
         FreezeEntityPosition(viewing.object, true)
-        RequestCollisionAtCoord(origin.x, origin.y, origin.z + 2.0)
-        SetEntityCoords(ped, origin.x, origin.y, origin.z + 2.0, false, false, false, false)
-        FrameOS.notify('Inside ' .. args[1] .. '. Walk to a spot and use /shellsave enter, exit, stash or wardrobe')
+        -- where to stand: your saved exit, else the catalog door, else the middle of the model's box
+        local saved = points[args[1]]
+        local door = (saved and (saved.exit or saved.enter)) or Config.shellDoor(args[1])
+        local sx, sy, sz, sh = origin.x, origin.y, origin.z + 2.0, 0.0
+        if door then
+            sx, sy, sz, sh = origin.x + door.x, origin.y + door.y, origin.z + door.z, door.h or 0.0
+        else
+            local lo, hi = GetModelDimensions(model)
+            if lo and hi then
+                sx = origin.x + (lo.x + hi.x) / 2
+                sy = origin.y + (lo.y + hi.y) / 2
+                sz = origin.z + lo.z + 1.5
+            end
+        end
+        RequestCollisionAtCoord(sx, sy, sz)
+        SetEntityCoords(ped, sx, sy, sz, false, false, false, false)
+        SetEntityHeading(ped, sh)
+        local waited = 0
+        while not HasCollisionLoadedAroundEntity(ped) and waited < 4000 do
+            Wait(50)
+            waited = waited + 50
+        end
+        FrameOS.notify('Inside ' .. args[1] .. (door and '' or ' (no door known, you are in the middle)') .. '. Use /shellsave exit, stash or wardrobe')
     end)
 end)
 
