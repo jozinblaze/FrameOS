@@ -63,6 +63,9 @@ function Wait() end
 function RegisterNetEvent(name, fn) handlers[name] = fn end
 function AddEventHandler(name, fn) handlers[name] = handlers[name] or {}; if type(handlers[name]) == 'function' then handlers[name] = { handlers[name] } end table.insert(handlers[name], fn) end
 function TriggerClientEvent(name, src, ...) events[#events + 1] = { name = name, src = src } end
+local buckets = {}
+function SetPlayerRoutingBucket(s, b) buckets[s] = b end
+function SetRoutingBucketPopulationEnabled() end
 local dropped = {}
 function DropPlayer(s, why) dropped[#dropped + 1] = s end
 function GetPlayerName(s) return 'P' .. s end
@@ -84,16 +87,16 @@ end
 local function run(f) local fn, e = loadfile(f); if not fn then error(e) end; return fn() end
 Config = {}
 run('config.lua')
-for _, f in ipairs({ 'data/items.lua', 'data/vehicles.lua', 'data/shops.lua', 'data/jobs.lua', 'data/banks.lua', 'data/storage.lua', 'data/character.lua', 'data/clothes.lua', 'data/places.lua' }) do run(f) end
+for _, f in ipairs({ 'data/items.lua', 'data/vehicles.lua', 'data/shops.lua', 'data/jobs.lua', 'data/banks.lua', 'data/storage.lua', 'data/character.lua', 'data/clothes.lua', 'data/places.lua', 'data/shells.lua' }) do run(f) end
 files['local.lua'] = "Config.admins = { 'license:bbb', 'license:ccc' }\nConfig.somethingElse = 5\nos.exit(1)\n"   -- the last line must not be able to run
 Config.testCommands = true
 
-run('server/core.lua'); run('server/store.lua'); run('server/needs.lua'); run('server/character.lua'); run('server/places.lua'); run('server/clothes.lua'); run('server/economy.lua'); run('server/storage.lua')
+run('server/core.lua'); run('server/store.lua'); run('server/needs.lua'); run('server/character.lua'); run('server/places.lua'); run('server/instances.lua'); run('server/clothes.lua'); run('server/economy.lua'); run('server/storage.lua')
 local ask = function(src, name, ...)
     -- go through the real frameos:ask event and catch the answer
     local got
     local old = TriggerClientEvent
-    TriggerClientEvent = function(n, s, id, ok, result) if n == 'frameos:answer' then got = { ok = ok, result = result } end end
+    TriggerClientEvent = function(n, s, id, ok, result) if n == 'frameos:answer' then got = { ok = ok, result = result } else old(n, s, id, ok, result) end end
     now = now + 8100   -- just past the longest rate limit (8 s), so requests are not "too fast"
     _G.source = src
     handlers['frameos:ask'](1, name, ...)
@@ -552,6 +555,65 @@ fire('frameos:join', 7)
 check(FrameOS.getPlayer(7) == nil, 'devSecondProfile does nothing when testCommands is off')
 Config.testCommands = true
 Config.devSecondProfile = false
+
+-- shell interiors, doorbell, private creator
+local sent = {}
+local oldTrigger = TriggerClientEvent
+TriggerClientEvent = function(n, s, ...) sent[#sent + 1] = { name = n, src = s, args = { ... } }; return oldTrigger(n, s, ...) end
+Config.shells.motelroom.model = 'shell_test'
+ids[5] = 'license:eee'; ids[6] = 'license:fff'
+p5 = FrameOS.getPlayer(5)
+for _, far in ipairs({ 1, 2, 3, 4, 7 }) do spots[far] = { x = 9999, y = 9999, z = 0 } end
+p5.cash = 100000; p5.bank = 5000
+standAt(rooms)
+ask(5, 'placeBuy', 'motel1')
+r = ask(6, 'placeEnter', 'motel1')
+check(r.result.ok == false, 'inside: somebody without a key cannot go in')
+r = ask(5, 'placeEnter', 'motel1')
+check(r.result.ok and r.result.shell and r.result.shell.model == 'shell_test' and buckets[5] and buckets[5] >= 1000, 'inside: the owner goes in, in a bucket of the room')
+check(FrameOS.insidePlace(5) == 'motel1', '... and is marked as inside')
+r = ask(5, 'placeEnter', 'motel1')
+check(r.result.ok == false, 'inside: cannot go in twice')
+-- inside counts as being there: stash and wardrobe work from inside, far from the door
+spots[5] = { x = 0, y = 0, z = -100 }
+p5.bag = { burger = 1 }
+r = ask(5, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
+check(r.result.ok, 'inside: the stash works from inside the room')
+r = ask(5, 'wardrobe', 'place', 'motel1', 'save', 1, { name = 'In', outfit = newOutfit(2, -1) })
+check(r.result.ok, 'inside: the wardrobe works from inside the room')
+-- the doorbell
+standAt(rooms)
+spots[6] = nil
+sent = {}
+r = ask(6, 'placeRing', 'motel1')
+check(r.result.ok and sent[#sent].name == 'frameos:doorbell' and sent[#sent].src == 5, 'doorbell: the person inside hears it')
+r = ask(6, 'placeLetIn', 5)
+check(r.result.ok == false, 'doorbell: somebody who is not inside cannot let people in')
+r = ask(5, 'placeLetIn', 6)
+check(r.result.ok and buckets[6] == buckets[5] and FrameOS.insidePlace(6) == 'motel1', 'doorbell: the owner lets them in, same bucket')
+check(sent[#sent].name == 'frameos:enterShell' and sent[#sent].src == 6, '... and the guest is sent into the room')
+r = ask(6, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
+check(r.result.ok == false, 'doorbell: a guest cannot use the stash')
+r = ask(6, 'placeExit')
+check(r.result.ok and r.result.door.x == rooms.x and buckets[6] == 0 and FrameOS.insidePlace(6) == nil, 'inside: leaving puts you back in the world at the door')
+r = ask(6, 'placeLetIn', 6)
+check(r.result.ok == false, 'doorbell: nobody can let themselves in')
+r = ask(5, 'placeExit')
+check(r.result.ok and buckets[5] == 0, 'inside: the owner leaves')
+r = ask(6, 'placeRing', 'motel1')
+check(r.result.ok == false and r.result.why == 'Nobody answers', 'doorbell: nobody inside, nobody answers')
+-- a place with no shell model stays door only
+Config.shells.motelroom.model = ''
+r = ask(5, 'placeEnter', 'motel1')
+check(r.result.ok == false and r.result.why == 'This place has no inside yet', 'inside: a shell with no model is off')
+-- the creator
+r = ask(5, 'creatorStart')
+check(buckets[5] == 20005, 'creator: a bucket of its own')
+r = ask(5, 'creatorEnd')
+check(buckets[5] == 0, 'creator: back in the world afterwards')
+TriggerClientEvent = oldTrigger
+ask(5, 'placeLeave', 'motel1')
+for _, far in ipairs({ 1, 2, 3, 4, 5, 7 }) do spots[far] = nil end
 
 -- the store
 check(FrameOS.store.path('playerdata', 'license:ab/c.d') == 'playerdata/license_ab_c_d.json', 'store makes ids file-safe')

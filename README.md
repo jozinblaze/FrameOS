@@ -15,6 +15,8 @@ No QBCore, Qbox or ESX. Everything is one resource with small modules.
   the ask system (`FrameOS.onAsk` on the server, `FrameOS.ask` on the client), rate limits, the log
   (`logs/frameos.log`) and the admin check
 - `server/store.lua` - the one place data files are read and written (a database could replace just this)
+- `server/instances.lua` - shell interiors in private instances, the doorbell, the creator bucket
+- `data/shells.lua` - the shells (model and the spots inside), fill in the model names
 - `server/places.lua` - motel rooms, apartments and houses you rent or own (rent, locking, stash access)
 - `server/clothes.lua` - clothing stores, barbers and wardrobes (the server side)
 - `server/character.lua` - the saved character and the checks on it (what the creator may send)

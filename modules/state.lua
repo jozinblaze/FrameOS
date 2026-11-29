@@ -27,7 +27,10 @@ end
 local function saveNow()
     local ped = PlayerPedId()
     local coords = GetEntityCoords(ped)
-    if not ground or not inAir() then
+    if FrameOS.insideShell then
+        coords = vector3(FrameOS.insideShell.door.x, FrameOS.insideShell.door.y, FrameOS.insideShell.door.z)   -- in a room: the door outside
+        ground = coords
+    elseif not ground or not inAir() then
         ground = coords
     end
     coords = ground

@@ -138,7 +138,7 @@ Config.pickupCashRespawn = 1800000   -- cash comes back much slower (30 minutes)
 
 -- safehouses: places to rest (press E). make more with /setsafehouse.
 Config.safehouses = {
-    motel = { x = 327.56, y = -205.08, z = 53.08 },
+    -- (the old public motel circle is gone: the motel rooms in data/places.lua replace it)
 }
 
 -- shops (item stores and car dealerships) live in data/shops.lua,

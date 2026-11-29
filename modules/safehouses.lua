@@ -72,7 +72,8 @@ CreateThread(function()
         local sleep = 500
         local coords = GetEntityCoords(PlayerPedId())
 
-        for name, h in pairs(houses) do
+        -- not while a menu has the screen (the creator camera uses the E key too)
+        for name, h in pairs(FrameOS.uiHidden and {} or houses) do
             local dist = #(coords - vector3(h.x, h.y, h.z))
             if dist < 30.0 then
                 sleep = 0

@@ -6,7 +6,7 @@ local function check(c, m) if c then say('ok   ' .. m) else say('FAIL ' .. m); f
 
 Config = {}
 local function run(f) local fn, e = loadfile(f); if not fn then error(e) end; return fn() end
-run('config.lua'); run('data/character.lua'); run('data/clothes.lua'); run('data/places.lua')
+run('config.lua'); run('data/character.lua'); run('data/clothes.lua'); run('data/places.lua'); run('data/shells.lua')
 Config.testCommands = true
 
 -- ---------------------------------------------------------- the pretend game
@@ -38,7 +38,7 @@ function GetEntityModel() return model end
 function GetEntityHeading() return 0.0 end
 function GetFrameTime() return 0.016 end
 function GetGameTimer() return 0 end
-function IsScreenFadedOut() return false end
+function IsScreenFadedOut() return true end
 function IsScreenFadingOut() return false end
 function GetOffsetFromEntityInWorldCoords(_, x, y, z) return vec(x, y, z) end
 function CreateCam() return 7 end
@@ -67,7 +67,28 @@ function FrameOS.drawText() end
 function FrameOS.addBlip() return 1 end
 function FrameOS.help() end
 local requests = {}
-function FrameOS.request(name, ...) requests[#requests + 1] = { name = name, ... }; return { ok = true } end
+local shellSpec = { model = 'shell_test', origin = { x = 0.0, y = 0.0, z = -100.0 }, enter = { x = 1, y = 2, z = 1, h = 90.0 },
+    exit = { x = 3, y = 4, z = 1, h = 0.0 }, stash = { x = 5, y = 6, z = 1, h = 0.0 }, wardrobe = { x = 7, y = 8, z = 1, h = 0.0 } }
+function FrameOS.request(name, ...)
+    requests[#requests + 1] = { name = name, ... }
+    if name == 'placeEnter' then return { ok = true, shell = shellSpec } end
+    if name == 'placeExit' then return { ok = true, door = { x = 10.0, y = 20.0, z = 30.0, h = 5.0 } } end
+    return { ok = true }
+end
+function FrameOS.loadModel() return true end
+function FrameOS.addExport() end
+function FrameOS.load(_, default) return default end
+function FrameOS.save() end
+local objects, teleports = {}, {}
+function RegisterNetEvent() end
+function CreateObjectNoOffset(m) objects[#objects + 1] = m; return 55 end
+function DeleteObject() objects.deleted = true end
+function SetModelAsNoLongerNeeded() end
+function RequestCollisionAtCoord() end
+function HasCollisionLoadedAroundEntity() return true end
+function SetEntityCoords(_, x, y, z) teleports[#teleports + 1] = { x, y, z } end
+function DoScreenFadeOut() end
+function GetEntityCoords_() end
 function FrameOS.onSpawn() end
 function FrameOS.command() end
 function FrameOS.testCommand() end
@@ -78,7 +99,7 @@ FrameOS.data = { character = {
     look = { mother = 21, father = 0, shapeMix = 0.5, skinMix = 0.5, features = {}, overlays = {}, hair = { style = 1, color = 2, highlight = 3 }, eyes = 0 },
     outfit = { parts = { { id = 11, drawable = 11, texture = 0 } }, props = {} } }, wardrobe = {} }
 FrameOS.loaded = true
-run('modules/clothes.lua'); run('modules/places.lua')
+run('modules/clothes.lua'); run('modules/shells.lua'); run('modules/places.lua')
 
 local function frames(n) for _ = 1, n do for _, co in ipairs(threads) do if coroutine.status(co) ~= 'dead' then assert(coroutine.resume(co)) end end end end
 local function tap(control) justPressed[control] = true; frames(1); justPressed[control] = nil; frames(4) end
@@ -180,6 +201,24 @@ local count = #requests
 frames(600); at = { x = door.x, y = door.y, z = door.z }
 frames(5); tap(E); frames(60); tap(ENTER); tap(BACK); frames(10)
 check(#requests == count + 1 and requests[#requests].name == 'placeStatus', 'a place that belongs to somebody else offers nothing')
+
+-- a place with a shell: Go inside, circles inside, leaving puts you at the door
+Config.shells.motelroom.model = 'shell_test'
+FrameOS.data.places = { motel1 = { kind = 'rent', paidUntil = 100 + 3 * 86400 } }
+FrameOS.data.placeInfo = { motel1 = { state = 'mine', owner = 'Jason', keys = {} } }
+at = { x = door.x, y = door.y, z = door.z }
+frames(600); at = { x = door.x, y = door.y, z = door.z }
+frames(5); tap(E); frames(60)
+tap(ENTER)   -- Go inside is the first row
+frames(40)
+check(requests[#requests].name == 'placeEnter' and #objects == 1 and objects[1] == joaat('shell_test'), 'Go inside builds the shell')
+check(FrameOS.insideShell and FrameOS.insideShell.id == 'motel1' and FrameOS.insideShell.door.x == door.x, 'inside: the saved position is the door')
+check(teleports[#teleports][1] == 1 and teleports[#teleports][3] == -99, 'inside: you appear at the enter spot, measured from the origin')
+at = { x = 3, y = 4, z = -99 }
+frames(5); tap(E); frames(40)
+check(requests[#requests].name == 'placeExit' and FrameOS.insideShell == nil and objects.deleted, 'E at the exit circle leaves and removes the shell')
+check(teleports[#teleports][1] == 10.0, 'leaving puts you at the door')
+Config.shells.motelroom.model = ''
 
 -- the safehouse key
 CreateThread(function() FrameOS.openSafehouseWardrobe('beach') end)

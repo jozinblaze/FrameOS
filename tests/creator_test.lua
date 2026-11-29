@@ -50,6 +50,8 @@ function CreateThread(fn) co = coroutine.create(fn) end
 FrameOS = { data = {}, loaded = true, uiHidden = false }
 function FrameOS.notify(t) notes[#notes + 1] = t end
 function FrameOS.drawText() end
+local asked = {}
+function FrameOS.ask(name) asked[#asked + 1] = name; return true end
 function FrameOS.onSpawn() end
 function FrameOS.command() end
 function FrameOS.testCommand() end
@@ -117,6 +119,7 @@ check(sent.outfit and #sent.outfit.parts == #Config.character.outfitParts, 'the 
 frames(5)
 check(coroutine.status(menu) == 'dead', 'the creator closes after saving')
 check(FrameOS.uiHidden == false, 'the HUD text comes back')
+check(asked[1] == 'creatorStart' and asked[#asked] == 'creatorEnd', 'the creator asks for its own private bucket and gives it back')
 
 -- applying a saved character puts the right model on and clamps numbers
 calls = {}; model = 1

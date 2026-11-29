@@ -38,7 +38,8 @@ local function openPlace(id)
     local ped = PlayerPedId()
     FreezeEntityPosition(ped, true)
 
-    local result = nil     -- 'rest', 'stash', 'wardrobe'
+    local result = nil     -- 'enter', 'rest', 'stash', 'wardrobe'
+    local hasInside = Config.shellOf(id) ~= nil and FrameOS.enterPlace ~= nil
     local leave = false
     local function row(label, text, fn)
         return { label = label, text = function() return text or '' end, enter = fn }
@@ -66,8 +67,18 @@ local function openPlace(id)
             table.insert(rows, row('Stash', place.stash .. ' kg'))
         elseif about.state == 'taken' then
             table.insert(rows, row('Locked', 'belongs to ' .. (about.owner or 'someone')))
+            if hasInside then
+                table.insert(rows, row('Ring the doorbell', nil, function()
+                    if FrameOS.request('placeRing', id) then
+                        FrameOS.notify('You rang the doorbell')
+                    end
+                end))
+            end
         elseif about.state == 'key' then
             table.insert(rows, row('You have a key', 'from ' .. (about.owner or 'the owner')))
+            if hasInside and about.open then
+                table.insert(rows, row('Go inside', nil, function() result = 'enter'; leave = true end))
+            end
             if about.open then
                 table.insert(rows, row('Stash', place.stash .. ' kg', function() result = 'stash'; leave = true end))
             else
@@ -80,6 +91,9 @@ local function openPlace(id)
                 end
             end))
         elseif state then
+            if hasInside then
+                table.insert(rows, row('Go inside', nil, function() result = 'enter'; leave = true end))
+            end
             table.insert(rows, row('Rest and save', nil, function() result = 'rest'; leave = true end))
             table.insert(rows, row('Stash', place.stash .. ' kg', function() result = 'stash'; leave = true end))
             table.insert(rows, row('Wardrobe', nil, function() result = 'wardrobe'; leave = true end))
@@ -133,7 +147,9 @@ local function openPlace(id)
         print('[FrameOS] place menu error: ' .. tostring(err))
         return
     end
-    if result == 'rest' and FrameOS.rest then
+    if result == 'enter' then
+        FrameOS.enterPlace(id)
+    elseif result == 'rest' and FrameOS.rest then
         if FrameOS.request('placeStatus') then FrameOS.rest() end
     elseif result == 'stash' and FrameOS.openStorage then
         FrameOS.openStorage('stash', id)

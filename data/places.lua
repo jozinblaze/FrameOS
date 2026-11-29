@@ -48,6 +48,13 @@ Config.places = {
     trailer = { name = 'Sandy trailer',     kind = 'own', x = 1973.00, y = 3816.00,  z = 33.40, price = 12000,  stash = 50 },
 }
 
+-- the motel rooms use the 'motelroom' shell (data/shells.lua). it does nothing until that shell has a model.
+for _, place in pairs(Config.places) do
+    if place.group == 'motel' then
+        place.shell = 'motelroom'
+    end
+end
+
 -- places that share one map icon: rooms of the same motel, so the map shows one icon instead of eighteen.
 -- a place with group = 'motel' uses the icon below instead of its own. the icon is green if you have a room there.
 Config.placeGroups = {

@@ -109,6 +109,9 @@ function FrameOS.openCreator(editing)
     local saved = FrameOS.data.character
     local state = (editing and saved) and stateFrom(saved) or newState()
 
+    -- the server puts you in a bucket of your own so nobody sees you while you pick a face (server/instances.lua)
+    FrameOS.ask('creatorStart')
+
     -- take over the screen
     FrameOS.uiHidden = true
     if IsScreenFadedOut() or IsScreenFadingOut() then
@@ -318,6 +321,7 @@ function FrameOS.openCreator(editing)
     FreezeEntityPosition(after, false)
     SetEntityInvincible(after, false)
     FrameOS.uiHidden = false
+    FrameOS.ask('creatorEnd')
     if done then
         FrameOS.notify('Welcome, ' .. state.name.first .. ' ' .. state.name.last)
     end

@@ -16,6 +16,7 @@ shared_scripts {
     'data/character.lua',
     'data/clothes.lua',
     'data/places.lua',
+    'data/shells.lua',
 }
 
 -- the server side. server/core.lua must come first.
@@ -25,6 +26,7 @@ server_scripts {
     'server/needs.lua',
     'server/character.lua',
     'server/places.lua',
+    'server/instances.lua',   -- shell interiors, private instances and the doorbell (needs places)
     'server/clothes.lua',
     'server/economy.lua',
     'server/storage.lua',
@@ -51,6 +53,7 @@ client_scripts {
     'modules/character.lua',   -- puts your saved character on you at spawn (before state.lua)
     'modules/menu.lua',        -- the shared on-screen menu, before the creator and the clothes
     'modules/creator.lua',     -- the creator menu, opened by character.lua when you have no character
+    'modules/shells.lua',      -- going inside a shell (before places: the door menu uses it)
     'modules/places.lua',      -- rent or buy places (after the clothes: it opens the wardrobe)
     'modules/clothes.lua',     -- clothing stores, barbers and wardrobes (uses the menu and the character)
     'modules/jobs.lua',        -- the job engine, job files come right after it

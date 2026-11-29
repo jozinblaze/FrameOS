@@ -202,7 +202,8 @@ function FrameOS.placeAccess(source, d, id, range)
             end
         end)
     end
-    if not near(source, place.x, place.y, place.z, range or 6.0) or not active(entry) then
+    local here = FrameOS.insidePlace and FrameOS.insidePlace(source) == id    -- inside its shell counts as being there
+    if not (here or near(source, place.x, place.y, place.z, range or 6.0)) or not active(entry) then
         return nil
     end
     if entry.owner == license then
