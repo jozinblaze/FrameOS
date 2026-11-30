@@ -428,16 +428,29 @@ FrameOS.onAsk('doorStates', function()
     return { ok = true, open = doorsOpen }
 end, { every = 1000 })
 
-FrameOS.onAsk('placeDoor', function(source, id)
+FrameOS.onAsk('placeDoor', function(source, id, want)
     local d = FrameOS.getPlayer(source)
     if not Config.walkinOf(id) then
         return no('This place has no walk-in door')
     end
-    local role = FrameOS.placeAccess(source, d, id, 4.0)
+    local role = FrameOS.placeAccess(source, d, id, 99999.0)   -- who you are; where you stand is checked below
     if not role then
         return no('You have no key')
     end
-    setDoor(id, not doorsOpen[id])
+    -- you must be at one of its real doors (what the client says about where the door is never counts) or its circle
+    local place = Config.places[id]
+    local close = near(source, place.x, place.y, place.z, 4.0)
+    for _, door in ipairs(Config.walkinOf(id).doors or {}) do
+        if near(source, door.x, door.y, door.z, (Config.doorReach or 1.6) + 2.0) then close = true end
+    end
+    if not close then
+        return no('You are not at the door')
+    end
+    if type(want) == 'boolean' then
+        setDoor(id, want)     -- the prompt says which state it wants, so two quick presses cannot flip it back
+    else
+        setDoor(id, not doorsOpen[id])
+    end
     FrameOS.log('places', source, (doorsOpen[id] and 'unlocked ' or 'locked ') .. id)
     return { ok = true, open = doorsOpen[id] == true }
 end, { every = 500 })

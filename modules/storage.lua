@@ -79,6 +79,7 @@ function FrameOS.openStorage(kind, ref)
     if not inCar then
         FreezeEntityPosition(ped, true)
     end
+    if kind == 'stash' and FrameOS.homeAnim then FrameOS.homeAnim('stash') end   -- bent over looking in
 
     local panel = 'bag'
     local indexBag, indexBox = 1, 1
@@ -155,6 +156,7 @@ function FrameOS.openStorage(kind, ref)
     if vehicle and vehicle ~= 0 and DoesEntityExist(vehicle) then
         SetVehicleDoorShut(vehicle, 5, false)
     end
+    if kind == 'stash' and FrameOS.homeAnimStop then FrameOS.homeAnimStop() end
     FreezeEntityPosition(PlayerPedId(), false)
 end
 

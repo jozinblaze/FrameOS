@@ -46,5 +46,28 @@ coords = vector3(1, 1, 30)
 FrameOS.data.placeInfo.aunt = { state = 'taken' }
 opened = {}; pressed[47] = true; frames(3)
 check(#opened == 0, 'no key, no circles')
+-- the door prompt: E at a real door asks the server to lock or unlock it, nothing happens away from it
+FrameOS.data.placeInfo.aunt = { state = 'mine' }
+requests = {}
+coords = vector3(0, -5.5, 30)
+pressed[38] = true
+frames(3)
+local asked
+for _, r in ipairs(requests) do if r.name == 'placeDoor' then asked = r end end
+check(asked and asked[1] == 'aunt' and asked[2] == true, 'door prompt: E at the door asks to unlock it (wanted state true)')
+requests = {}
+coords = vector3(0, -9, 30)
+frames(3)
+asked = nil
+for _, r in ipairs(requests) do if r.name == 'placeDoor' then asked = r end end
+check(asked == nil, 'door prompt: nothing when you are away from the door')
+requests = {}
+FrameOS.data.placeInfo.aunt = { state = 'taken' }
+coords = vector3(0, -5.5, 30)
+frames(3)
+asked = nil
+for _, r in ipairs(requests) do if r.name == 'placeDoor' then asked = r end end
+check(asked == nil, 'door prompt: nothing for somebody without a key')
+pressed[38] = nil
 print(fails == 0 and '\nALL PASSED' or ('\n' .. fails .. ' FAILED'))
 os.exit(fails == 0 and 0 or 1)

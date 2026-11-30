@@ -94,7 +94,7 @@ CreateThread(function()
                                         elseif spot.what == 'wardrobe' and FrameOS.openWardrobe then
                                             FrameOS.openWardrobe('place', id)
                                         elseif spot.what == 'rest' and FrameOS.rest then
-                                            if FrameOS.request('placeStatus') and FrameOS.request('placeRest', id) then FrameOS.rest() end
+                                            if FrameOS.request('placeStatus') and FrameOS.request('placeRest', id) then (FrameOS.homeRest or FrameOS.rest)() end
                                         end
                                     end
                                 end
@@ -123,6 +123,51 @@ CreateThread(function()
                         ringing = nil
                         if FrameOS.request('placeDoorOpen', id) then
                             FrameOS.notify('The door is open for a moment')
+                        end
+                    end
+                end
+            end
+        end
+        Wait(sleep)
+    end
+end)
+
+-- ---------------------------------------------------------------- the door prompt
+-- walk up to one of the real doors of a place that is yours (or you hold the key to) and press E to lock or unlock it.
+-- no circle: the doors are the ones saved in data/walkins.lua. the server decides, it checks the key and that you are
+-- at the door, and every player is told the new state (the frameos:doors event above).
+
+local pending = false
+
+CreateThread(function()
+    while true do
+        local sleep = 400
+        if FrameOS.loaded and not FrameOS.uiHidden and FrameOS.onFoot() then
+            local coords = GetEntityCoords(PlayerPedId())
+            local reach = Config.doorReach or 1.6
+            for id, w in pairs(Config.walkins) do
+                if Config.walkinOf(id) and role(id) then
+                    for _, door in ipairs(w.doors or {}) do
+                        local flat = #(vector3(coords.x, coords.y, 0.0) - vector3(door.x, door.y, 0.0))
+                        if flat < reach and math.abs(coords.z - door.z) < 2.5 then
+                            -- the circle menu and the inside circles have an E of their own: they win when you stand on one
+                            local place = Config.places[id]
+                            local atCircle = place and #(coords - vector3(place.x, place.y, place.z)) < 1.5
+                            local atRest = w.rest and #(coords - vector3(w.rest.x, w.rest.y, w.rest.z)) < 1.5
+                            if not atCircle and not atRest then
+                                sleep = 0
+                                local open = FrameOS.doorsOpen[id] == true
+                                FrameOS.help(open and 'Unlocked. Press ~INPUT_CONTEXT~ to lock' or 'Locked. Press ~INPUT_CONTEXT~ to unlock')
+                                if IsControlJustPressed(0, 38) and not pending then
+                                    pending = true
+                                    local answer = FrameOS.request('placeDoor', id, not open)
+                                    if answer then
+                                        if FrameOS.doorFeedback then FrameOS.doorFeedback() end
+                                        FrameOS.notify(answer.open and 'Unlocked' or 'Locked')
+                                    end
+                                    pending = false
+                                end
+                            end
                         end
                     end
                 end

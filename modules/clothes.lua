@@ -319,6 +319,7 @@ local function openWardrobe(kind, ref)
         return
     end
     withCamera(function(camera)
+        if kind ~= 'spot' and FrameOS.homeAnim then FrameOS.homeAnim('wardrobe') end   -- at your own place: a random try-on
         local function entryFor(slot)
             for _, entry in ipairs(FrameOS.data.wardrobe or {}) do
                 if entry.slot == slot then return entry end

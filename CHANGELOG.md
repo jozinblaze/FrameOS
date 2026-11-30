@@ -2,6 +2,20 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.18.0 - Houses: the door prompt and animations at home
+- Locking at the door itself. Walk up to one of the real doors of a place (the ones saved in data/walkins.lua under doors) and, if the place is yours or you hold its key, a line shows "Locked. Press E to unlock" (or "Unlocked. Press E to lock"). No circle. It works from inside too. The line and the key only show for the owner and key holders, only on foot, and not when you stand on the door circle or the bed (those have an E of their own)
+- Made so it cannot be abused: the server decides. It checks that you own the place or hold the key, and that YOU are standing at one of that place's real doors (or its circle), measured from your real position, never from what the game client says. The prompt asks for a state ("unlocked" or "locked"), not "flip it", so two quick presses or a laggy second press cannot flip it back. Every player gets the new state at once
+- A short keycard animation (upper body only, you can keep walking) and a click sound play when you lock or unlock. Both are in data/homeanims.lua (Config.doorAnim, Config.doorSound, false turns either off). Config.doorReach is how close you must be (1.6 m)
+- Wardrobe at your own place (aunt, hills, trailer, apartment, motel, safehouses): a random try-on (top, legs, shoes or glasses, from Config.homeWardrobe) plays while the menu is open
+- Stash at your own place: a bent-over looking-in animation while the stash is open (Config.homeStash)
+- Rest at your own place: you sit on the floor, the game is saved, you stand up (Config.homeRest). Until there are real beds. The public safehouses rest as before
+- Nothing moves your ped at the circles: no pulling or snapping existed in the code (a menu only freezes you where you stand), so there was nothing to remove
+- The door row in the circle menu stays (rent, keys, lock), as a second way to the same thing
+- All animation names are first guesses and unverified in game: a wrong one is skipped, nothing breaks. Swap them in data/homeanims.lua
+- The qb-doorlock files were read as inspiration only (prompt at the door, text, animation, sound, locked-by-default); nothing is copied, and its sound files are not used (they carry the GPL licence). The game's own sound is used instead
+- tests/homes_test.lua plus new cases in walkins_test and server_test: the prompt at and away from the door, no key, far away refused, wanted state, double press, the animations, rest in order, nothing in a vehicle
+- Left for later versions, as agreed: Eclipse (teleport interior), Franklin's house, real beds
+
 ## 1.17.4 - Shop amount screen always opens, menu hints only where they work
 - Shop: Shift + Enter now ALWAYS opens the "How many?" screen (before, when the most you could take was 1 it silently bought one, which looked like Shift did nothing). The screen now says what limits you: "Most you can pay for: N", "Most your bag takes: N (bag x / y kg)" or "Weapons are one at a time". If a drink or a sandwich says your bag only takes 1, the bag is full of other things, not the shop
 - The menu line "A / D turn, E face or full body camera" and turning your ped with A / D now only exist in menus that look at your character (creator, clothing stores, barbers, wardrobes). The garage and door menus no longer show it or turn you

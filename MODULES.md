@@ -50,7 +50,9 @@ to split one into its own resource.
 | `server/garages.lua` | where each owned car is, parking, the depot, giving and transferring cars | asks `garageList`, `garageStore`, `garageTake`, `carOut`, `carClass`, `carTransfer`, `carTransferAccept` | `economy`, `places` |
 | `modules/garages.lua` | the garage circles, parking, the menu, the depot, accepting a car (Y), `/garagespot` | `FrameOS.carWhere(car)` | `menu`, `garage`, `places` |
 | `data/useanims.lua` | what you hold and how when you eat or drink | `Config.useAnims` | `needs` |
-| `modules/walkins.lua` | locking the real doors of walk-in places, the circles inside, the doorbell for walk-ins, the measuring tools | `FrameOS.doorsOpen`; `/zoneadd`, `/walkspot`, `/doorinfo`, `/doorsave` | `link`, `storage`, `clothes` |
+| `modules/walkins.lua` | locking the real doors of walk-in places, the door prompt (E at a real door), the circles inside, the doorbell for walk-ins, the measuring tools | `FrameOS.doorsOpen`; `/zoneadd`, `/walkspot`, `/doorinfo`, `/doorsave` | `link`, `storage`, `clothes` |
+| `modules/homeanims.lua` | what your ped does at your own place: wardrobe try-on, stash looking in, rest sitting, the door lock feedback | `FrameOS.homeAnim`, `FrameOS.homeAnimStop`, `FrameOS.homeRest`, `FrameOS.doorFeedback` | `walkins`, `storage`, `clothes`, `safehouses` |
+| `data/homeanims.lua` | the door reach, animation and sound, and the home animations | `Config.doorReach`, `Config.doorAnim`, `Config.doorSound`, `Config.homeWardrobe`, `Config.homeStash`, `Config.homeRest` | none |
 | `data/walkins.lua` | the zone, spots and real doors of each walk-in place, `Config.inZone` | `Config.walkins`, `Config.walkinOf`, `Config.inZone` | `places` |
 | `modules/shells.lua` | building a shell room on your screen, its circles, the doorbell prompt, the shell measuring tools | `FrameOS.enterPlace(id)`, `FrameOS.insideShell`; `/shellview`, `/shellsave`, `/shellleave` | `link`, `storage`, `clothes` |
 | `modules/places.lua` | the place circles and their menu (rent, rest, stash, wardrobe, give up) | | `menu`, `safehouses` (`FrameOS.rest`), `storage` (`openStorage`), `clothes` (`openWardrobe`) |

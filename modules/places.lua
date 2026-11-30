@@ -183,7 +183,7 @@ local function openPlace(id)
     if result == 'enter' then
         FrameOS.enterPlace(id)
     elseif result == 'rest' and FrameOS.rest then
-        if FrameOS.request('placeStatus') then FrameOS.rest() end
+        if FrameOS.request('placeStatus') then (FrameOS.homeRest or FrameOS.rest)() end
     elseif result == 'stash' and FrameOS.openStorage then
         FrameOS.openStorage('stash', id)
     elseif result == 'wardrobe' and FrameOS.openWardrobe then

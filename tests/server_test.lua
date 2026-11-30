@@ -633,6 +633,19 @@ r = ask(5, 'placeDoor', 'motel1')
 check(r.result.ok and r.result.open == true and sent[#sent].name == 'frameos:doors' and sent[#sent].args[1].motel1, 'doors: the owner unlocks, everybody is told')
 r = ask(5, 'placeDoor', 'motel1')
 check(r.result.ok and r.result.open == false and not sent[#sent].args[1].motel1, 'doors: ... and locks again')
+-- the door prompt: you must be at a real door (or the circle), and the prompt says which state it wants
+Config.walkins.motel1.doors = { { model = 1, x = rooms.x + 3, y = rooms.y + 3, z = rooms.z } }
+spots[5] = { x = rooms.x + 3.5, y = rooms.y + 3, z = rooms.z }
+r = ask(5, 'placeDoor', 'motel1', true)
+check(r.result.ok and r.result.open == true, 'door prompt: at the real door the owner unlocks (wanted state true)')
+r = ask(5, 'placeDoor', 'motel1', true)
+check(r.result.ok and r.result.open == true, 'door prompt: pressing twice does not flip it back')
+r = ask(5, 'placeDoor', 'motel1', false)
+check(r.result.ok and r.result.open == false, 'door prompt: wanted state false locks it')
+spots[5] = { x = rooms.x + 30, y = rooms.y + 30, z = rooms.z }
+r = ask(5, 'placeDoor', 'motel1', true)
+check(r.result.ok == false, 'door prompt: far from every door and the circle is refused, even for the owner')
+spots[5] = { x = rooms.x, y = rooms.y, z = rooms.z }
 r = ask(6, 'doorStates')
 check(r.result.ok and r.result.open.motel1 == nil, 'doors: a new player gets the states')
 -- being inside the zone is being at the place, far from the door circle

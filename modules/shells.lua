@@ -142,7 +142,7 @@ CreateThread(function()
                         elseif index == 3 and IsControlJustPressed(0, 74) and FrameOS.openWardrobe then
                             FrameOS.openWardrobe('place', current.id)
                         elseif index == 4 and IsControlJustPressed(0, 38) and FrameOS.rest then
-                            if FrameOS.request('placeStatus') and FrameOS.request('placeRest') then FrameOS.rest() end
+                            if FrameOS.request('placeStatus') and FrameOS.request('placeRest') then (FrameOS.homeRest or FrameOS.rest)() end
                         end
                     end
                 end

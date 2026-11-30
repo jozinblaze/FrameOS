@@ -21,6 +21,7 @@ shared_scripts {
     'data/walkins.lua',
     'data/garages.lua',
     'data/useanims.lua',
+    'data/homeanims.lua',
 }
 
 -- the server side. server/core.lua must come first.
@@ -55,6 +56,7 @@ client_scripts {
     'modules/bank.lua',
     'modules/inventory.lua',   -- inventory must load before the shop
     'modules/storage.lua',     -- trunks, gloveboxes and stashes (uses the bag)
+    'modules/homeanims.lua',   -- the door prompt help, wardrobe, stash and rest animations at your place
     'modules/needs.lua',       -- hunger and thirst (uses the bag, so it comes after it)
     'modules/character.lua',   -- puts your saved character on you at spawn (before state.lua)
     'modules/menu.lua',        -- the shared on-screen menu, before the creator and the clothes
