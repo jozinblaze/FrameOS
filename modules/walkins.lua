@@ -150,22 +150,25 @@ CreateThread(function()
                     for _, door in ipairs(w.doors or {}) do
                         local flat = #(vector3(coords.x, coords.y, 0.0) - vector3(door.x, door.y, 0.0))
                         if flat < reach and math.abs(coords.z - door.z) < 2.5 then
-                            -- the circle menu and the inside circles have an E of their own: they win when you stand on one
-                            local place = Config.places[id]
-                            local atCircle = place and #(coords - vector3(place.x, place.y, place.z)) < 1.5
+                            -- the bed has an E of its own: it wins when you stand on it. the door point does NOT count:
+                            -- it can sit right at the door (Floyd's apartment) and the owner gets this prompt there
                             local atRest = w.rest and #(coords - vector3(w.rest.x, w.rest.y, w.rest.z)) < 1.5
-                            if not atCircle and not atRest then
+                            if not atRest then
                                 sleep = 0
                                 local open = FrameOS.doorsOpen[id] == true
                                 FrameOS.help((open and 'Unlocked. Press ~INPUT_CONTEXT~ to lock' or 'Locked. Press ~INPUT_CONTEXT~ to unlock') .. '    ~INPUT_DETONATE~ for options')
                                 if IsControlJustPressed(0, 47) and FrameOS.openPlaceMenu then FrameOS.openPlaceMenu(id) end
                                 if IsControlJustPressed(0, 38) and not pending then
                                     pending = true
-                                    local answer = FrameOS.request('placeDoor', id, not open)
-                                    if answer then
-                                        if FrameOS.doorFeedback then FrameOS.doorFeedback() end
-                                        FrameOS.notify(answer.open and 'Unlocked' or 'Locked')
-                                    end
+                                    -- pcall: an error in here must never kill this loop, or the prompt would be gone until a restart
+                                    local ok, err = pcall(function()
+                                        local answer = FrameOS.request('placeDoor', id, not open)
+                                        if answer then
+                                            if FrameOS.doorFeedback then FrameOS.doorFeedback() end
+                                            FrameOS.notify(answer.open and 'Unlocked' or 'Locked')
+                                        end
+                                    end)
+                                    if not ok then print('[FrameOS] door prompt error: ' .. tostring(err)) end
                                     pending = false
                                 end
                             end

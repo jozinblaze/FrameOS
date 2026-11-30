@@ -2,6 +2,12 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.18.2 - Door prompt fixes
+- Walk-ins: the owner's door prompt (E lock or unlock, G options) did not show when the place's door point sat on the door, which is exactly how Floyd's apartment is set up. The prompt is now there wherever the door point is. Only the bed's own E still wins when you stand on it
+- Motel rooms: the prompt showed but E only worked if you pressed it again and again. The loop that checks the doors slept for 100 ms whenever ANY other room was near, even when you stood at yours, so a short press fell between two checks. It now runs every frame while you are at a door point, whatever else is near
+- An error in what a key does at a door (lock, go in, options) can no longer end the loop for good: it is caught and printed in the console as "[FrameOS] door prompt error" or "place prompt error". Before, one error would silently kill the prompts until a restart. If lock, unlock, rent or buy still do nothing, send me that line
+- tests: the prompt with the door point on the door
+
 ## 1.18.1 - No more circles: everything at the door
 - A place has no circle any more. It has a door point (where the place sits in data/places.lua, set with /placedoor) that nobody sees. Walk up to it (or to a real door of a walk-in) and one line on screen says what you can do. Config.placeMarkers = true draws the old ring, only for measuring
 - Strangers: E opens the menu. A free place shows its price, and Rent it / Buy it opens a confirm page (Confirm or Cancel), nothing is paid before you confirm. Somebody else's place shows whose it is and the doorbell

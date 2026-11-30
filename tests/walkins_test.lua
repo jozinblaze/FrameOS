@@ -69,5 +69,16 @@ asked = nil
 for _, r in ipairs(requests) do if r.name == 'placeDoor' then asked = r end end
 check(asked == nil, 'door prompt: nothing for somebody without a key')
 pressed[38] = nil
+-- the place's door point right at the door (Floyd's apartment): the owner still gets the door prompt there
+Config.places.aunt.x, Config.places.aunt.y, Config.places.aunt.z = 0, -5, 30
+FrameOS.data.placeInfo.aunt = { state = 'mine' }
+requests = {}
+coords = vector3(0, -5, 30)
+pressed[38] = true
+frames(3)
+asked = nil
+for _, r in ipairs(requests) do if r.name == 'placeDoor' then asked = r end end
+check(asked and asked[1] == 'aunt', 'door prompt: still there when the place point sits on the door')
+pressed[38] = nil
 print(fails == 0 and '\nALL PASSED' or ('\n' .. fails .. ' FAILED'))
 os.exit(fails == 0 and 0 or 1)

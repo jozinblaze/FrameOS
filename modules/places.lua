@@ -209,6 +209,12 @@ end
 
 -- ---------------------------------------------------------------- map icons and circles
 
+-- an error in what a key does must never end the loop below, or every door point would be dead until a restart
+local function safe(fn, ...)
+    local ok, err = pcall(fn, ...)
+    if not ok then print('[FrameOS] place prompt error: ' .. tostring(err)) end
+end
+
 local blips = {}    -- id -> blip, or group name -> blip
 local function blipFor(id, place)
     return place.group or id
@@ -246,7 +252,7 @@ CreateThread(function()
             for id, place in pairs(Config.places) do
                 local dist = #(coords - vector3(place.x, place.y, place.z))
                 if dist < 25.0 then
-                    sleep = 100
+                    sleep = math.min(sleep, 100)   -- min: with many rooms close by, a later one must not slow the loop down again
                     if Config.placeMarkers then   -- only for measuring: the door point is not drawn
                         sleep = 0
                         DrawMarker(1, place.x, place.y, place.z - 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.3, 1.3, 0.5,
@@ -266,18 +272,17 @@ CreateThread(function()
                             if usable and Config.shellOf(id) and FrameOS.enterPlace then
                                 FrameOS.help('Press ~INPUT_CONTEXT~ to go in    ~INPUT_DETONATE~ for options')
                                 if IsControlJustPressed(0, 38) then
-                                    FrameOS.request('placeStatus')
-                                    FrameOS.enterPlace(id)
+                                    safe(function() FrameOS.request('placeStatus'); FrameOS.enterPlace(id) end)
                                 end
                             else
                                 FrameOS.help('Press ~INPUT_CONTEXT~ for ' .. place.name)
-                                if IsControlJustPressed(0, 38) then FrameOS.openPlaceMenu(id) end
+                                if IsControlJustPressed(0, 38) then safe(FrameOS.openPlaceMenu, id) end
                             end
-                            if IsControlJustPressed(0, 47) then FrameOS.openPlaceMenu(id) end
+                            if IsControlJustPressed(0, 47) then safe(FrameOS.openPlaceMenu, id) end
                         else
                             -- free, or somebody else's: the menu has the price and the doorbell
                             FrameOS.help('Press ~INPUT_CONTEXT~ for ' .. place.name)
-                            if IsControlJustPressed(0, 38) then FrameOS.openPlaceMenu(id) end
+                            if IsControlJustPressed(0, 38) then safe(FrameOS.openPlaceMenu, id) end
                         end
                     end
                 end
