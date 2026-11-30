@@ -7,8 +7,8 @@ Config = {}
 Config.hour = 18
 Config.minute = 30
 Config.weather = 'EXTRASUNNY'   -- try CLEAR, CLOUDS, SMOG, FOGGY, RAIN, THUNDER
--- true = the time continues from where you left off when you log back in
--- (Config.hour and Config.minute above are only the very first start)
+-- true = the SERVER keeps the time (and the weather) in world/clock.json, so it continues after a restart
+-- (Config.hour and Config.minute above are only the very first start). everybody shares one clock and one weather.
 Config.saveClock = true
 -- true = the weather changes on its own every few minutes, false = it stays on Config.weather.
 -- the list below is the pool it picks from. a name listed twice is picked more often.

@@ -4,7 +4,7 @@
 --
 --   dict, anim   the animation (several items can share one)
 --   prop         the model you hold (nothing if you leave it out)
---   bone         the bone it is attached to: 28422 right hand, 60309 left hand, 18905 left hand (the fingers)
+--   bone         the bone it is attached to: 18905 the left hand (what these numbers use), 28422 the right hand
 --   pos          { x, y, z }   how far from the bone, in meters
 --   rot          { x, y, z }   how it is turned, in degrees
 --   time         how long it takes in ms (default Config.needs.useTime)
@@ -17,31 +17,36 @@
 
 Config.useAnims = {
     default_eat   = { dict = 'mp_player_inteat@burger', anim = 'mp_player_int_eat_burger',
-                      prop = 'prop_cs_burger_01', bone = 28422, pos = { 0.0, 0.0, 0.0 }, rot = { 0.0, 0.0, 0.0 } },
+                      prop = 'prop_cs_burger_01', bone = 18905, pos = {0.13, 0.05, 0.02}, rot = {-50.0, 16.0, 60.0} },
     default_drink = { dict = 'mp_player_intdrink', anim = 'loop_bottle',
-                      prop = 'prop_ld_flow_bottle', bone = 28422, pos = { 0.0, 0.0, 0.0 }, rot = { 0.0, 0.0, 0.0 } },
+                      prop = 'prop_ld_flow_bottle', bone = 18905, pos = {0.12, 0.008, 0.03}, rot = {240.0, -60.0, 0.0} },
 
     burger       = { dict = 'mp_player_inteat@burger', anim = 'mp_player_int_eat_burger',
-                     prop = 'prop_cs_burger_01', bone = 28422, pos = { 0.0, 0.0, 0.0 }, rot = { 0.0, 0.0, 0.0 } },
+                     prop = 'prop_cs_burger_01', bone = 18905, pos = {0.13, 0.05, 0.02}, rot = {-50.0, 16.0, 60.0} },
     cluckin_meal = { dict = 'mp_player_inteat@burger', anim = 'mp_player_int_eat_burger',
-                     prop = 'prop_cs_burger_01', bone = 28422, pos = { 0.0, 0.0, 0.0 }, rot = { 0.0, 0.0, 0.0 } },
+                     prop = 'prop_cs_burger_01', bone = 18905, pos = {0.13, 0.05, 0.02}, rot = {-50.0, 16.0, 60.0} },
     sandwich     = { dict = 'mp_player_inteat@burger', anim = 'mp_player_int_eat_burger',
-                     prop = 'prop_sandwich_01', bone = 28422, pos = { 0.0, 0.0, 0.0 }, rot = { 0.0, 0.0, 0.0 } },
+                     prop = 'prop_sandwich_01', bone = 18905, pos = {0.13, 0.05, 0.02}, rot = {-50.0, 16.0, 60.0} },
     candy_bar    = { dict = 'mp_player_inteat@burger', anim = 'mp_player_int_eat_burger',
-                     prop = 'prop_choc_ego', bone = 28422, pos = { 0.0, 0.0, 0.0 }, rot = { 0.0, 0.0, 0.0 } },
+                     prop = 'prop_choc_ego', bone = 18905, pos = {0.13, 0.05, 0.02}, rot = {-50.0, 16.0, 60.0} },
 
     water        = { dict = 'mp_player_intdrink', anim = 'loop_bottle',
-                     prop = 'prop_ld_flow_bottle', bone = 28422, pos = { 0.0, 0.0, 0.0 }, rot = { 0.0, 0.0, 0.0 } },
+                     prop = 'prop_ld_flow_bottle', bone = 18905, pos = {0.12, 0.008, 0.03}, rot = {240.0, -60.0, 0.0} },
     ecola        = { dict = 'mp_player_intdrink', anim = 'loop_bottle',
-                     prop = 'prop_ecola_can', bone = 28422, pos = { 0.0, 0.0, 0.0 }, rot = { 0.0, 0.0, 0.0 } },
+                     prop = 'prop_ecola_can', bone = 18905, pos = {0.12, 0.008, 0.03}, rot = {240.0, -60.0, 0.0} },
     sprunk       = { dict = 'mp_player_intdrink', anim = 'loop_bottle',
-                     prop = 'prop_ld_can_01', bone = 28422, pos = { 0.0, 0.0, 0.0 }, rot = { 0.0, 0.0, 0.0 } },
+                     prop = 'prop_ld_can_01', bone = 18905, pos = {0.12, 0.008, 0.03}, rot = {240.0, -60.0, 0.0} },
     coffee       = { dict = 'mp_player_intdrink', anim = 'loop_bottle',
-                     prop = 'p_amb_coffeecup_01', bone = 28422, pos = { 0.0, 0.0, 0.0 }, rot = { 0.0, 0.0, 0.0 } },
+                     prop = 'p_amb_coffeecup_01', bone = 18905, pos = {0.12, 0.008, 0.03}, rot = {240.0, -60.0, 0.0} },
     pisswasser   = { dict = 'mp_player_intdrink', anim = 'loop_bottle',
-                     prop = 'prop_amb_beer_bottle', bone = 28422, pos = { 0.0, 0.0, 0.0 }, rot = { 0.0, 0.0, 0.0 } },
+                     prop = 'prop_amb_beer_bottle', bone = 18905, pos = {0.12, 0.008, 0.03}, rot = {240.0, -60.0, 0.0} },
+
+    -- whiskey and vodka are the same as the pisswasser for now (the bottle shapes did not sit right yet).
+    -- what was tried, to pick up later:
+    --   whiskey: dict 'amb@world_human_drinking@coffee@male@idle_a', anim 'idle_c', prop 'prop_drink_whisky', bone 28422, pos {0.01, -0.01, -0.06}, rot {0, 0, 0}
+    --   vodka:   prop 'prop_vodka_bottle', bone 18905, pos {0.00, -0.26, 0.10}, rot {240.0, -60.0, 0.0}
     whiskey      = { dict = 'mp_player_intdrink', anim = 'loop_bottle',
-                     prop = 'prop_whiskey_bottle', bone = 28422, pos = { 0.0, 0.0, 0.0 }, rot = { 0.0, 0.0, 0.0 } },
+                     prop = 'prop_amb_beer_bottle', bone = 18905, pos = {0.12, 0.008, 0.03}, rot = {240.0, -60.0, 0.0} },
     vodka        = { dict = 'mp_player_intdrink', anim = 'loop_bottle',
-                     prop = 'prop_vodka_bottle', bone = 28422, pos = { 0.0, 0.0, 0.0 }, rot = { 0.0, 0.0, 0.0 } },
+                     prop = 'prop_amb_beer_bottle', bone = 18905, pos = {0.12, 0.008, 0.03}, rot = {240.0, -60.0, 0.0} },
 }

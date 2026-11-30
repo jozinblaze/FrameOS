@@ -26,6 +26,15 @@
 Config.placeDoorOpenSeconds = 30     -- how long a door stays open after the owner lets somebody in with Y
 
 Config.walkins = {
+    apartment = {
+        zone = { points = { { x = -1140.99, y = -1514.94 }, { x = -1146.13, y = -1508.51 }, { x = -1164.43, y = -1521.20 }, { x = -1159.22, y = -1528.56 } }, minZ = 2.7, maxZ = 14.1 },
+        stash = { x = -1152.75, y = -1521.89, z = 10.64 },
+        wardrobe = { x = -1153.12, y = -1516.49, z = 10.63 },
+        rest = { x = -1144.82, y = -1514.86, z = 10.63 },
+        doors = {
+            { model = -607040053, x = -1149.71, y = -1521.09, z = 10.78 },
+        },
+    },
     aunt = {
         zone = { points = { { x = -7.73, y = -1443.31 }, { x = -20.46, y = -1443.08 }, { x = -19.70, y = -1428.78 }, { x = -15.74, y = -1426.56 }, { x = -8.81, y = -1426.48 }, { x = -7.75, y = -1430.65 } }, minZ = 29.1, maxZ = 34.2 },
         stash = { x = -17.06, y = -1430.36, z = 31.10 },

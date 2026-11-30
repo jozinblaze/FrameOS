@@ -42,10 +42,12 @@ Config.places = {
     motel28 = { name = 'Motel room 28', kind = 'rent', group = 'motel', x = 344.7505, y = -204.8958, z = 54.2218, h = 245.09, rent = 500, stash = 30 },
     motel29 = { name = 'Motel room 29', kind = 'rent', group = 'motel', x = 346.8413, y = -199.6283, z = 54.2218, h = 254.26, rent = 500, stash = 30 },
 
-    aunt    = { name = 'Strawberry house', kind = 'own', x = -14.20,  y = -1441.70, z = 31.10, price = 25000,  stash = 60 },
+    -- Floyd's apartment (upstairs, the circle is at the real door for now, move it outside with /placedoor apartment)
+    apartment = { name = "Floyd's Apartment", kind = 'own', x = -1149.71, y = -1521.09, z = 10.78, price = 20000, stash = 40 },
+    aunt    = { name = 'Clinton Residence', kind = 'own', x = -14.20,  y = -1441.70, z = 31.10, price = 25000,  stash = 60 },
     eclipse = { name = 'Eclipse apartment', kind = 'own', x = -773.90, y = 311.70,   z = 85.70, price = 40000,  stash = 80 },
-    hills   = { name = 'Hills house',       kind = 'own', x = -813.00, y = 179.50,   z = 72.20, price = 150000, stash = 150 },
-    trailer = { name = 'Sandy trailer',     kind = 'own', x = 1973.00, y = 3816.00,  z = 33.40, price = 12000,  stash = 50 },
+    hills   = { name = 'De Santa Residence',       kind = 'own', x = -813.00, y = 179.50,   z = 72.20, price = 150000, stash = 150 },
+    trailer = { name = "Trevor's Trailer",     kind = 'own', x = 1973.00, y = 3816.00,  z = 33.40, price = 12000,  stash = 50 },
 }
 
 -- the motel rooms use the 'motelroom' shell (data/shells.lua). it does nothing until that shell has a model.

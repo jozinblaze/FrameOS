@@ -29,6 +29,7 @@ server_scripts {
     'server/store.lua',        -- how saved data is read and written, right after core
     'server/needs.lua',
     'server/character.lua',
+    'server/world.lua',        -- one clock and one weather for everybody
     'server/places.lua',
     'server/garages.lua',      -- where your cars are, the depot, giving a car away (needs places and economy)
     'server/instances.lua',   -- shell interiors, private instances and the doorbell (needs places)

@@ -11,6 +11,7 @@
 --
 --   place garages (Config.placeGarages): the driveway of a house, for the owner and key holders. only their own cars.
 --     capacity  how many cars each person can park there
+--     label     (optional) the name the menu and the help line show, for example label = 'Floyd\'s Garage'. without it: the place's name and 'garage'
 --   measure one with /garagespot <place> circle  (stand at the driveway circle),  /garagespot <place> spawn  (stand where
 --   a car should appear, facing the way it should face, as many times as you like), /garagespot <place> clear,
 --   then /exportpresets and paste the block here. a place garage with no circle or no spawns is off.
@@ -105,7 +106,10 @@ Config.garages = {
 }
 
 Config.placeGarages = {
-    -- aunt = { x = 0.0, y = 0.0, z = 0.0, capacity = 2, spawns = { { x = 0.0, y = 0.0, z = 0.0, h = 0.0 } } },
+    apartment = { x = -1150.85, y = -1519.26, z = 4.36, capacity = 2, spawns = { { x = -1156.67, y = -1518.42, z = 4.36, h = 30.8 }, { x = -1161.97, y = -1515.80, z = 4.24, h = 303.7 } } },
+    aunt = { x = -25.38, y = -1426.73, z = 30.66, capacity = 2, spawns = { { x = -25.29, y = -1434.89, z = 30.65, h = 182.6 }, { x = -25.47, y = -1445.17, z = 30.65, h = 180.4 }, { x = -22.52, y = -1437.38, z = 30.65, h = 179.3 } } },
+    hills = { x = -811.25, y = 187.62, z = 72.48, capacity = 2, spawns = { { x = -830.97, y = 168.05, z = 69.65, h = 154.4 }, { x = -824.08, y = 181.44, z = 71.68, h = 148.7 }, { x = -816.75, y = 158.29, z = 70.95, h = 90.1 } } },
+    trailer = { x = 1967.07, y = 3821.27, z = 32.40, capacity = 2, spawns = { { x = 1975.93, y = 3826.59, z = 32.36, h = 297.2 }, { x = 1984.78, y = 3831.09, z = 32.42, h = 298.0 }, { x = 1984.51, y = 3821.54, z = 32.36, h = 354.4 } } },
 }
 
 -- a garage by its id: a public one by its name, a place garage as 'place:aunt'. nil if there is none.
@@ -118,7 +122,7 @@ function Config.garageOf(id)
     local placeId = id:match('^place:(.+)$')
     local p = placeId and Config.placeGarages[placeId]
     if p and p.x and p.spawns and #p.spawns > 0 and Config.places[placeId] then
-        return { label = Config.places[placeId].name .. ' garage', kind = 'place', category = 'car', place = placeId,
+        return { label = p.label or (Config.places[placeId].name .. ' garage'), kind = 'place', category = 'car', place = placeId,
             x = p.x, y = p.y, z = p.z, spawns = p.spawns, capacity = p.capacity or 2 }, id
     end
     return nil

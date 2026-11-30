@@ -2,6 +2,21 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.17.3 - One clock and one weather for everybody
+- The time and the weather now live on the SERVER (server/world.lua). Before, every game kept its own clock and its own weather, so one player could see a sunset while another had noon. Now the server runs the one clock and the one weather cycle and tells everybody every 5 seconds (and straight away when something changes); a joining player asks for it first. Between those messages each game runs the clock smoothly on its own, so it does not jump
+- /settime, /timespeed and /setweather now change it for EVERYBODY (admins, and only with Config.testCommands on)
+- The server saves the time and weather in world/clock.json (Config.saveClock) and continues from it after a restart. The time does not run while the server is off
+- Weather changes are still instant (no slow blend into the next weather). That can be added later
+- tests/world_test.lua: the clock running, everybody told, admin-only changes, a bad hour or weather name refused, freeze with speed 0, the weather cycle, the save
+
+## 1.17.2 - Floyd's apartment, house garages
+- New place apartment (Floyd's Apartment, 20000, stash 40 kg) in data/places.lua with its walk-in measured by you (zone, stash, wardrobe, bed and the door). Its door circle is at the real door for now, move it outside with /placedoor apartment
+- Your house garages are in data/garages.lua (Config.placeGarages) for apartment, aunt, hills and trailer: the driveway circle, two cars each and three spawn spots (two for the apartment)
+- The place names now follow the game's properties: Clinton Residence (aunt), De Santa Residence (hills), Trevor's Trailer (trailer). The ids did not change, so nothing owned is affected
+- Placing a label on a house garage now works: label = "Safehouse garage" in Config.placeGarages.<place> shows in the menu instead of the place name plus garage
+- Your new food and drink numbers are in data/useanims.lua (whiskey and vodka copy pisswasser for now)
+- Still to do from your list: Franklin's house (3671 Whispymound Drive) and the Eclipse apartment (needs the teleport interior)
+
 ## 1.17.1 - Amounts in shops, tooltips that match, eating in a car, props
 - Item shops: Enter still buys one. Shift + Enter opens "How many?": Left / Right change it (hold Shift for 10), Enter buys, Backspace cancels. The most you can pick is what you can pay for and carry (weapons are always one). The server checks it all again (amount 1 to 99, price times the amount, room in the bag, nothing is charged if the bag cannot take it). Ammo boxes are added once per box
 - Tooltips only where the key does something for you. The circle help lines (clothing stores, barbers, wardrobes, place doors, house circles, safehouses) no longer show while you sit in a vehicle or are dead. Inside a shell room the stash, wardrobe and bed circles only draw for the people who can use them: the owner gets all three, a key holder the stash, a guest (let in by the doorbell) only the way out

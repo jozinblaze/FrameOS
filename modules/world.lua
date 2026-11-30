@@ -1,25 +1,35 @@
--- world: time and weather.
--- time runs on its own. Config.msPerGameMinute sets the speed (0 freezes it).
--- we keep our own clock and set the game's clock to it a few times a second,
--- the game would otherwise fight us over it.
+-- world (screen): time and weather. the server keeps ONE clock and ONE weather for everybody (server/world.lua) and
+-- sends it every few seconds, so all players see the same sky. in between, this keeps the clock running smoothly
+-- here and sets the game's clock to it a few times a second (the game would otherwise fight us over it).
+-- before the server has answered (or if it never does) it runs from Config.hour and Config.weather on its own.
+-- /settime, /timespeed and /setweather change the SERVER'S clock, so everybody gets the change.
 
 local hour = Config.hour
 local minute = Config.minute
-if Config.saveClock then
-    local saved = FrameOS.load('clock', nil)
-    if saved then
-        hour = saved.hour
-        minute = saved.minute
-    end
-end
 local weather = Config.weather
 local msPerMinute = Config.msPerGameMinute
 local carry = 0     -- real milliseconds that haven't turned into a game minute yet
 
+-- what the server says the world is right now
+local function apply(world)
+    if type(world) ~= 'table' then return end
+    hour, minute = world.hour or hour, world.minute or minute
+    weather = world.weather or weather
+    msPerMinute = world.msPerMinute or msPerMinute
+    carry = 0
+end
+
+RegisterNetEvent('frameos:world', apply)
+
+-- asks once when you join (the server also tells everybody every few seconds)
+CreateThread(function()
+    while not FrameOS.loaded do Wait(500) end
+    local answer = FrameOS.request('worldState')
+    if answer then apply(answer.world) end
+end)
+
 CreateThread(function()
     local last = GetGameTimer()
-    local lastSave = last
-    local lastWeather = last
     while true do
         Wait(250)
         local now = GetGameTimer()
@@ -38,21 +48,6 @@ CreateThread(function()
         end
         last = now
 
-        -- time of day is saved every 15 seconds or so (only the numbers that matter)
-        if Config.saveClock and now - lastSave > 15000 then
-            lastSave = now
-            FrameOS.save('clock', { hour = hour, minute = minute })
-        end
-
-        -- weather: pick a new one from the pool every Config.weatherEvery milliseconds
-        if Config.weatherCycle and now - lastWeather > Config.weatherEvery then
-            lastWeather = now
-            local pick = Config.weatherPool[math.random(1, #Config.weatherPool)]
-            if pick then
-                weather = pick
-            end
-        end
-
         -- set the game's time and weather to ours
         NetworkOverrideClockTime(hour, minute, 0)
         SetOverrideWeather(weather)
@@ -60,30 +55,26 @@ CreateThread(function()
     end
 end)
 
-FrameOS.testCommand('settime', 'set the time, example: /settime 22 or /settime 22 30', function(source, args)
-    local newHour = tonumber(args[1])
-    local newMinute = tonumber(args[2]) or 0
-    if newHour and newHour >= 0 and newHour <= 23 and newMinute >= 0 and newMinute <= 59 then
-        hour = newHour
-        minute = newMinute
-        carry = 0
-    else
+FrameOS.testCommand('settime', 'set the time for everybody, example: /settime 22 or /settime 22 30', function(source, args)
+    if not tonumber(args[1]) then
         FrameOS.notify('Usage: /settime <hour 0-23> [minute]')
+        return
     end
+    FrameOS.request('worldSet', 'time', tonumber(args[1]), tonumber(args[2]) or 0)
 end)
 
-FrameOS.testCommand('timespeed', 'milliseconds per game minute, 2000 is normal, 0 freezes time', function(source, args)
-    local speed = tonumber(args[1])
-    if speed and speed >= 0 then
-        msPerMinute = speed
-        carry = 0
-    else
+FrameOS.testCommand('timespeed', 'milliseconds per game minute for everybody, 2000 is normal, 0 freezes time', function(source, args)
+    if not tonumber(args[1]) then
         FrameOS.notify('Usage: /timespeed <milliseconds>  (2000 normal, 0 frozen)')
+        return
     end
+    FrameOS.request('worldSet', 'speed', tonumber(args[1]))
 end)
 
-FrameOS.testCommand('setweather', 'set the weather, example: /setweather CLOUDS', function(source, args)
-    if args[1] then
-        weather = string.upper(args[1])
+FrameOS.testCommand('setweather', 'set the weather for everybody, example: /setweather CLOUDS', function(source, args)
+    if not args[1] then
+        FrameOS.notify('Usage: /setweather <name>, example: /setweather CLOUDS')
+        return
     end
+    FrameOS.request('worldSet', 'weather', args[1])
 end)
