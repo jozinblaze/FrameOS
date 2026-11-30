@@ -161,15 +161,16 @@ function menu.run(def)
         if first + 10 < #rows then FrameOS.drawText('...', 0.06, 0.18 + 11 * 0.042, 0.4) end
         FrameOS.drawText('Up / Down choose    Left / Right change (Shift = 10)    Enter select    Backspace back',
             0.06, 0.90, 0.35)
-        FrameOS.drawText('A / D turn    E face or full body camera', 0.06, 0.93, 0.35)
-
-        -- turn the ped
-        if IsControlPressed(0, 34) then
-            heading = heading + 90.0 * GetFrameTime()
-            SetEntityHeading(PlayerPedId(), heading)
-        elseif IsControlPressed(0, 35) then
-            heading = heading - 90.0 * GetFrameTime()
-            SetEntityHeading(PlayerPedId(), heading)
+        -- turning and the camera only exist in menus that look at your character (def.camera)
+        if def.camera then
+            FrameOS.drawText('A / D turn    E face or full body camera', 0.06, 0.93, 0.35)
+            if IsControlPressed(0, 34) then
+                heading = heading + 90.0 * GetFrameTime()
+                SetEntityHeading(PlayerPedId(), heading)
+            elseif IsControlPressed(0, 35) then
+                heading = heading - 90.0 * GetFrameTime()
+                SetEntityHeading(PlayerPedId(), heading)
+            end
         end
         if def.camera and IsControlJustPressed(0, 38) then
             def.camera.toggle()

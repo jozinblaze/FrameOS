@@ -155,6 +155,18 @@ local function browseItems(shop, id)
             local entry = list[index]
             FrameOS.drawText('How many?   < ' .. amount .. ' >   ' .. FrameOS.formatMoney(entry.price * amount), 0.5, 0.64, 0.5, true, { 255, 220, 80 })
             FrameOS.drawText('Left / Right change (Shift = 10)     Enter buy     Backspace cancel', 0.5, 0.68, 0.4, true)
+            -- what stops you from taking more (so a "1" here is never a mystery)
+            local item = Items[entry.name]
+            local pay = math.floor(FrameOS.getCash() / math.max(1, entry.price))
+            local why = nil
+            if item and item.weapon then
+                why = 'Weapons are one at a time'
+            elseif most(entry) == pay and pay < 99 then
+                why = 'Most you can pay for: ' .. pay
+            elseif most(entry) < 99 then
+                why = string.format('Most your bag takes: %d  (bag %.1f / %.1f kg)', most(entry), FrameOS.bagWeight(), FrameOS.bagLimit())
+            end
+            if why then FrameOS.drawText(why, 0.5, 0.715, 0.35, true) end
             if FrameOS.menu.pressed(174) then
                 amount = math.max(1, amount - (IsControlPressed(0, 21) and 10 or 1))
             elseif FrameOS.menu.pressed(175) then
@@ -177,7 +189,7 @@ local function browseItems(shop, id)
                 index = index % #list + 1
             elseif IsControlJustPressed(0, 191) or IsControlJustPressed(0, 18) then   -- enter
                 local entry = list[index]
-                if IsControlPressed(0, 21) and most(entry) > 1 then     -- Shift + Enter
+                if IsControlPressed(0, 21) then     -- Shift + Enter: always opens the amount screen, it says what limits you
                     amount = 1
                 else
                     buy(entry, 1)

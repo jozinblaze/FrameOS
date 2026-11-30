@@ -2,6 +2,12 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.17.4 - Shop amount screen always opens, menu hints only where they work
+- Shop: Shift + Enter now ALWAYS opens the "How many?" screen (before, when the most you could take was 1 it silently bought one, which looked like Shift did nothing). The screen now says what limits you: "Most you can pay for: N", "Most your bag takes: N (bag x / y kg)" or "Weapons are one at a time". If a drink or a sandwich says your bag only takes 1, the bag is full of other things, not the shop
+- The menu line "A / D turn, E face or full body camera" and turning your ped with A / D now only exist in menus that look at your character (creator, clothing stores, barbers, wardrobes). The garage and door menus no longer show it or turn you
+- Not changed, to recheck: the depot did not list a car for you once. It lists cars that are OUT (not parked anywhere) of its own kind (Depot Lot = cars). Test again and tell me exactly how the car got out
+- Good to know: both of your instances share one license id, so they share one player file. That is why the two cars swapped and why one instance could take the other's car out of a house garage. Real players each have their own license, so this does not happen for them
+
 ## 1.17.3 - One clock and one weather for everybody
 - The time and the weather now live on the SERVER (server/world.lua). Before, every game kept its own clock and its own weather, so one player could see a sunset while another had noon. Now the server runs the one clock and the one weather cycle and tells everybody every 5 seconds (and straight away when something changes); a joining player asks for it first. Between those messages each game runs the clock smoothly on its own, so it does not jump
 - /settime, /timespeed and /setweather now change it for EVERYBODY (admins, and only with Config.testCommands on)
