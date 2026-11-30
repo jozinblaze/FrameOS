@@ -2,6 +2,17 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.18.1 - No more circles: everything at the door
+- A place has no circle any more. It has a door point (where the place sits in data/places.lua, set with /placedoor) that nobody sees. Walk up to it (or to a real door of a walk-in) and one line on screen says what you can do. Config.placeMarkers = true draws the old ring, only for measuring
+- Strangers: E opens the menu. A free place shows its price, and Rent it / Buy it opens a confirm page (Confirm or Cancel), nothing is paid before you confirm. Somebody else's place shows whose it is and the doorbell
+- You never trip over it at your own door: the owner and key holders do not get the stranger menu. A shell room (motel): E goes in, G is the options menu. A walk-in with real doors: E locks or unlocks the door, G is the options menu (the 1.18.0 prompt, now with G). A walk-in with no real door saved: E is the options menu
+- Give it up now has a confirm page too ("Give up <place>?", shows what you get back, Confirm or Cancel)
+- /housemenu: opens the options menu from anywhere inside your place (inside its shell, or inside the zone of a walk-in)
+- /givekeys <player id> and /takekeys <player id>: give a key to the place you stand in (or at the door of), or take it back. The player must be within 8 m of you to be given one, they are told "<name> gave you a key to <place>". /takekeys works for a key holder who is online. The server checks you own the place and that you are at it (inside, at its door point or at one of its real doors), measured from where it sees you, so a request from inside the house works and a request from far away does not
+- The server also lets the give-up from inside the place now (before it needed the circle)
+- tests: confirm pages, give up confirm, G at the door, /givekeys and /takekeys by id (far player, bad id, not at the place)
+- Not changed: map blips for places stay. The doorbell for strangers is in the stranger menu
+
 ## 1.18.0 - Houses: the door prompt and animations at home
 - Locking at the door itself. Walk up to one of the real doors of a place (the ones saved in data/walkins.lua under doors) and, if the place is yours or you hold its key, a line shows "Locked. Press E to unlock" (or "Unlocked. Press E to lock"). No circle. It works from inside too. The line and the key only show for the owner and key holders, only on foot, and not when you stand on the door circle or the bed (those have an E of their own)
 - Made so it cannot be abused: the server decides. It checks that you own the place or hold the key, and that YOU are standing at one of that place's real doors (or its circle), measured from your real position, never from what the game client says. The prompt asks for a state ("unlocked" or "locked"), not "flip it", so two quick presses or a laggy second press cannot flip it back. Every player gets the new state at once

@@ -27,3 +27,9 @@ Config.homeRest = {
     sitMs = 3500,       -- how long you sit before it saves
     getUpMs = 1500,     -- how long the standing up is given before you can move
 }
+
+-- ---------------------------------------------------------------- the door point
+-- a place has no circle any more: you walk up to its door and a line says what you can do (rent or buy it with the price and
+-- a confirm, ring the bell, go in, lock or unlock, options). the point is where the place sits in data/places.lua (/placedoor).
+-- true draws a ring at every door point, only useful while you measure them.
+Config.placeMarkers = false

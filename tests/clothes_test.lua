@@ -174,9 +174,12 @@ at = { x = door.x, y = door.y, z = door.z }
 frames(5); tap(E); frames(60)
 check(FrameOS.uiHidden == true, 'E at a place opens its menu')
 tap(ENTER)
-check(requests[#requests].name == 'placeBuy' and requests[#requests][1] == 'motel1', 'the first row rents it')
-tap(BACK); frames(10)
-check(FrameOS.uiHidden == false, 'the place menu closes')
+check(requests[#requests].name ~= 'placeBuy', 'the first row only opens the confirm page, nothing is paid yet')
+tap(BACK); tap(ENTER)   -- back out, open it again
+tap(ENTER)              -- Confirm
+check(requests[#requests].name == 'placeBuy' and requests[#requests][1] == 'motel1', 'confirming rents it')
+frames(10)
+check(FrameOS.uiHidden == false, 'the place menu closes after the rent')
 FrameOS.data.places = { motel1 = { kind = 'rent', paidUntil = 100 + 3 * 86400 } }
 FrameOS.data.now = 100
 FrameOS.data.placeInfo = { motel1 = { state = 'mine', owner = 'Jason', keys = { { license = 'license:x', name = 'Sam' } } } }
@@ -195,6 +198,28 @@ tap(ENTER)                                     -- give a key
 check(requests[#requests].name == 'placeKey' and requests[#requests][2] == 'give', 'the Keys page gives a key')
 tap(DOWN); tap(ENTER)                          -- Sam: take it back
 check(requests[#requests][2] == 'take' and requests[#requests][3] == 'license:x', 'a listed key can be taken back')
+tap(BACK); tap(BACK); frames(10)
+
+-- give it up: shows what you get back, asks to confirm, nothing happens before
+FrameOS.data.places = { motel1 = { kind = 'rent', paidUntil = 100 + 3 * 86400 } }
+frames(600); at = { x = door.x, y = door.y, z = door.z }
+frames(5); tap(E); frames(60)
+local before = #requests
+for _ = 1, 5 do tap(DOWN) end                  -- the last row: Give it up
+tap(ENTER)
+local leftBefore = false
+for i = before + 1, #requests do if requests[i].name == 'placeLeave' then leftBefore = true end end
+check(not leftBefore, 'give it up: the first press only opens the confirm page')
+tap(ENTER)
+check(requests[#requests].name == 'placeLeave', 'give it up: confirming gives the place up')
+frames(10)
+
+-- G at the door point of your own place is the menu too
+FrameOS.data.places = { motel1 = { kind = 'rent', paidUntil = 100 + 3 * 86400 } }
+FrameOS.uiHidden = false
+frames(600); at = { x = door.x, y = door.y, z = door.z }
+frames(5); tap(47); frames(60)
+check(FrameOS.uiHidden == true, 'G at your own door opens the options menu')
 tap(BACK); tap(BACK); frames(10)
 
 -- somebody else's place shows as locked, nothing to press

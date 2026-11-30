@@ -55,6 +55,20 @@ local function near(source, x, y, z, range)
     return #(GetEntityCoords(ped) - vector3(x, y, z)) <= range
 end
 
+-- at a place: inside it (shell or walk-in zone), at its door point, or at one of its real doors. there is no circle
+-- any more, so a request from inside the house counts. measured from where the server sees the player.
+local function atPlace(source, id, place)
+    if (FrameOS.insidePlace and FrameOS.insidePlace(source) == id) or (FrameOS.inWalkin and FrameOS.inWalkin(source, id)) then
+        return true
+    end
+    if near(source, place.x, place.y, place.z, 6.0) then return true end
+    local w = Config.walkins and Config.walkins[id]
+    for _, door in ipairs(w and w.doors or {}) do
+        if near(source, door.x, door.y, door.z, (Config.doorReach or 1.6) + 3.0) then return true end
+    end
+    return false
+end
+
 local function week()
     return math.floor(Config.placeRentDays * 86400)
 end
@@ -321,7 +335,7 @@ FrameOS.onAsk('placeLeave', function(source, id)
     if not mine then
         return no('That is not your place')
     end
-    if not near(source, place.x, place.y, place.z, 4.0) then
+    if not atPlace(source, id, place) then
         return no('You are not at that door')
     end
     if not isEmpty(registry[id] and registry[id].stash) then
@@ -352,7 +366,7 @@ FrameOS.onAsk('placeKey', function(source, id, action, who)
     if not entry or entry.owner ~= FrameOS.idOf(source) then
         return no('That is not your place')
     end
-    if not near(source, place.x, place.y, place.z, 6.0) then
+    if not atPlace(source, id, place) then
         return no('You are not at that door')
     end
     entry.keys = entry.keys or {}
@@ -361,17 +375,28 @@ FrameOS.onAsk('placeKey', function(source, id, action, who)
         if count(entry.keys) >= (Config.placeKeysMax or 5) then
             return no('You have given out the most keys allowed')
         end
-        -- the nearest other player within 5 m of you
+        -- who: a player id (/givekeys <id>, must be within 8 m of you), or nothing for the nearest player within 5 m
         local mine = GetEntityCoords(GetPlayerPed(source))
         local best, bestDist = nil, 5.0
-        FrameOS.eachPlayer(function(other)
-            if other ~= source and GetPlayerPed(other) and GetPlayerPed(other) ~= 0 then
-                local dist = #(GetEntityCoords(GetPlayerPed(other)) - mine)
-                if dist <= bestDist and FrameOS.idOf(other) then
-                    best, bestDist = other, dist
-                end
+        if who ~= nil then
+            local target = tonumber(who)
+            if not target or target == source or not GetPlayerPed(target) or GetPlayerPed(target) == 0 or not FrameOS.idOf(target) then
+                return no('There is nobody with that id')
             end
-        end)
+            if #(GetEntityCoords(GetPlayerPed(target)) - mine) > 8.0 then
+                return no('They are too far away')
+            end
+            best = target
+        else
+            FrameOS.eachPlayer(function(other)
+                if other ~= source and GetPlayerPed(other) and GetPlayerPed(other) ~= 0 then
+                    local dist = #(GetEntityCoords(GetPlayerPed(other)) - mine)
+                    if dist <= bestDist and FrameOS.idOf(other) then
+                        best, bestDist = other, dist
+                    end
+                end
+            end)
+        end
         if not best then
             return no('Nobody is close enough')
         end
@@ -385,8 +410,12 @@ FrameOS.onAsk('placeKey', function(source, id, action, who)
         FrameOS.log('places', source, 'gave a key to ' .. id .. ' to ' .. name)
         FrameOS.push(source)
         FrameOS.push(best)
+        TriggerClientEvent('frameos:tell', best, (FrameOS.characterName(source) or 'Someone') .. ' gave you a key to ' .. place.name)
         return { ok = true, name = name }
     elseif action == 'take' then
+        if type(who) == 'number' then      -- /takekeys <player id>: the license of that player
+            who = FrameOS.idOf(who)
+        end
         if type(who) ~= 'string' or not entry.keys[who] then
             return no('They have no key')
         end

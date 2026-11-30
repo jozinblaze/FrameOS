@@ -1,6 +1,6 @@
 -- places: motel rooms, apartments and houses you rent or buy (the list is in data/places.lua, the rules
--- are checked in server/places.lua). walk into a circle and press E:
---   free        a menu with the price: rent it or buy it
+-- are checked in server/places.lua). there is no circle: walk up to the door point (Config.placeMarkers draws it while you measure) and the line on screen says what E does:
+--   free        a menu with the price: rent it or buy it, then a confirm page (nothing is paid before it)
 --   somebody's  locked (it says whose)
 --   a key       you can open the stash
 --   yours       rest, stash, wardrobe, keys (give one to the nearest person, take it back), give it up
@@ -69,18 +69,11 @@ local function openPlace(id)
         local rows = {}
         if not about then
             -- free
+            -- the price is shown, and nothing is paid until you confirm on the next page
             if place.kind == 'rent' then
-                table.insert(rows, row('Rent it', money(place.rent) .. ' a week', function()
-                    if FrameOS.request('placeBuy', id) then
-                        FrameOS.notify('You rent ' .. place.name)
-                    end
-                end))
+                table.insert(rows, row('Rent it', money(place.rent) .. ' a week', function() M.openPage('confirmBuy') end))
             else
-                table.insert(rows, row('Buy it', money(place.price), function()
-                    if FrameOS.request('placeBuy', id) then
-                        FrameOS.notify('You bought ' .. place.name)
-                    end
-                end))
+                table.insert(rows, row('Buy it', money(place.price), function() M.openPage('confirmBuy') end))
             end
             if not interior then
                 table.insert(rows, row('Stash', place.stash .. ' kg'))
@@ -137,13 +130,36 @@ local function openPlace(id)
         end
         if state and about and about.state == 'mine' then
             local text = state.kind == 'own' and ('back ' .. money(math.floor((place.price or 0) * Config.placeRefund))) or ''
-            table.insert(rows, row('Give it up', text, function()
-                if FrameOS.request('placeLeave', id) then
-                    FrameOS.notify('You gave up ' .. place.name)
-                end
-            end))
+            table.insert(rows, row('Give it up', text, function() M.openPage('confirmLeave') end))
         end
         return rows
+    end },
+    confirmBuy = { title = place.name, build = function()
+        local rent = place.kind == 'rent'
+        return {
+            row(rent and 'Confirm: rent it' or 'Confirm: buy it', rent and (money(place.rent) .. ' a week, from your cash or bank') or money(place.price), function()
+                if FrameOS.request('placeBuy', id) then
+                    FrameOS.notify((rent and 'You rent ' or 'You bought ') .. place.name)
+                end
+                leave = true
+            end),
+            row('Cancel', nil, function() M.goBack() end),
+        }
+    end },
+    confirmLeave = { title = 'Give up ' .. place.name .. '?', build = function()
+        local state = mine(id)
+        local back = state and state.kind == 'own' and math.floor((place.price or 0) * Config.placeRefund) or 0
+        return {
+            row('Confirm: give it up', back > 0 and ('you get back ' .. money(back)) or 'the stash must be empty', function()
+                if FrameOS.request('placeLeave', id) then
+                    FrameOS.notify('You gave up ' .. place.name)
+                    leave = true
+                else
+                    M.goBack()
+                end
+            end),
+            row('Cancel', nil, function() M.goBack() end),
+        }
     end },
     keys = { title = place.name .. ' keys', build = function()
         local rows = {}
@@ -230,17 +246,38 @@ CreateThread(function()
             for id, place in pairs(Config.places) do
                 local dist = #(coords - vector3(place.x, place.y, place.z))
                 if dist < 25.0 then
-                    sleep = 0
-                    local owned = mine(id)
-                    local color = owned and { 80, 220, 120 } or { 255, 200, 80 }
-                    DrawMarker(1, place.x, place.y, place.z - 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.3, 1.3, 0.5,
-                        color[1], color[2], color[3], 140, false, false, 2, false, nil, nil, false)
+                    sleep = 100
+                    if Config.placeMarkers then   -- only for measuring: the door point is not drawn
+                        sleep = 0
+                        DrawMarker(1, place.x, place.y, place.z - 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.3, 1.3, 0.5,
+                            255, 200, 80, 140, false, false, 2, false, nil, nil, false)
+                    end
                     if dist < 1.5 and FrameOS.onFoot() then
-                        FrameOS.help('Press ~INPUT_CONTEXT~ for ' .. place.name)
-                        if IsControlJustPressed(0, 38) then
-                            FrameOS.request('placeStatus')   -- settles the rent first, the new state arrives with the data
-                            Wait(300)
-                            openPlace(id)
+                        sleep = 0
+                        local about = info(id)
+                        local owned = about and (about.state == 'mine' or about.state == 'key')
+                        local walk = Config.walkinOf(id)
+                        if owned and walk and walk.doors and #walk.doors > 0 then
+                            -- a walk-in with real doors: the prompt is at the doors (modules/walkins.lua), nothing here
+                        elseif owned then
+                            -- your own place with no real door (a shell room): E goes in, G is the menu
+                            local state = mine(id)
+                            local usable = (about.state == 'mine' and not (state and state.locked)) or (about.state == 'key' and about.open)
+                            if usable and Config.shellOf(id) and FrameOS.enterPlace then
+                                FrameOS.help('Press ~INPUT_CONTEXT~ to go in    ~INPUT_DETONATE~ for options')
+                                if IsControlJustPressed(0, 38) then
+                                    FrameOS.request('placeStatus')
+                                    FrameOS.enterPlace(id)
+                                end
+                            else
+                                FrameOS.help('Press ~INPUT_CONTEXT~ for ' .. place.name)
+                                if IsControlJustPressed(0, 38) then FrameOS.openPlaceMenu(id) end
+                            end
+                            if IsControlJustPressed(0, 47) then FrameOS.openPlaceMenu(id) end
+                        else
+                            -- free, or somebody else's: the menu has the price and the doorbell
+                            FrameOS.help('Press ~INPUT_CONTEXT~ for ' .. place.name)
+                            if IsControlJustPressed(0, 38) then FrameOS.openPlaceMenu(id) end
                         end
                     end
                 end
@@ -269,3 +306,83 @@ FrameOS.onSpawn(function()
         end
     end
 end)
+
+-- ---------------------------------------------------------------- the menu and the key commands (no circle needed)
+
+-- the place menu of one place (the door prompt's G key, /housemenu)
+function FrameOS.openPlaceMenu(id)
+    if busy or not Config.places[id] then return end
+    FrameOS.request('placeStatus')   -- settles the rent first, the new state arrives with the data
+    Wait(300)
+    openPlace(id)
+end
+
+-- which of your places you are standing in: inside its shell, or inside the zone of a walk-in
+local function placeHere()
+    local shellId = FrameOS.currentShellPlace and FrameOS.currentShellPlace()
+    if shellId then return shellId end
+    local c = GetEntityCoords(PlayerPedId())
+    for id, w in pairs(Config.walkins or {}) do
+        if Config.walkinOf(id) and info(id) and (info(id).state == 'mine' or info(id).state == 'key') and Config.inZone(w.zone, c.x, c.y, c.z) then
+            return id
+        end
+    end
+    return nil
+end
+
+FrameOS.command('housemenu', 'opens the menu of the place you are inside (lock, keys, give up)', function()
+    local id = placeHere()
+    if not id then
+        FrameOS.notify('You are not inside one of your places')
+        return
+    end
+    FrameOS.openPlaceMenu(id)
+end)
+
+FrameOS.command('givekeys', 'gives a key to the place you are in (or at the door of) to a player, example: /givekeys 3', function(source, args)
+    local target = tonumber(args[1])
+    if not target then
+        FrameOS.notify('Usage: /givekeys <player id>')
+        return
+    end
+    local id = placeHere() or FrameOS.nearestOwnPlace and FrameOS.nearestOwnPlace()
+    if not id then
+        FrameOS.notify('Stand inside your place or at its door')
+        return
+    end
+    local answer = FrameOS.request('placeKey', id, 'give', target)
+    if answer then FrameOS.notify('You gave a key to ' .. tostring(answer.name)) end
+end)
+
+FrameOS.command('takekeys', 'takes a key back from a player, example: /takekeys 3', function(source, args)
+    local target = tonumber(args[1])
+    if not target then
+        FrameOS.notify('Usage: /takekeys <player id>')
+        return
+    end
+    local id = placeHere() or FrameOS.nearestOwnPlace and FrameOS.nearestOwnPlace()
+    if not id then
+        FrameOS.notify('Stand inside your place or at its door')
+        return
+    end
+    local answer = FrameOS.request('placeKey', id, 'take', target)
+    if answer then FrameOS.notify('Took the key back from ' .. tostring(answer.name)) end
+end)
+
+-- your own place whose door point or real door is within 3 m (for the key commands when you are outside)
+function FrameOS.nearestOwnPlace()
+    local c = GetEntityCoords(PlayerPedId())
+    local best, bestDist = nil, 3.0
+    for id, place in pairs(Config.places) do
+        local state = mine(id)
+        if state then
+            local d = #(c - vector3(place.x, place.y, place.z))
+            local w = Config.walkins and Config.walkins[id]
+            for _, door in ipairs(w and w.doors or {}) do
+                d = math.min(d, #(c - vector3(door.x, door.y, door.z)))
+            end
+            if d < bestDist then best, bestDist = id, d end
+        end
+    end
+    return best
+end

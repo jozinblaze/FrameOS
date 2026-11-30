@@ -71,6 +71,8 @@ local function leave()
     DoScreenFadeIn(500)
 end
 
+function FrameOS.currentShellPlace() return current and current.id end   -- the place you are inside, or nil
+
 -- ask the server to go in through a door. returns true if you are inside afterwards.
 function FrameOS.enterPlace(id)
     if current then return false end

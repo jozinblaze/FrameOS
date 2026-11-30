@@ -157,7 +157,8 @@ CreateThread(function()
                             if not atCircle and not atRest then
                                 sleep = 0
                                 local open = FrameOS.doorsOpen[id] == true
-                                FrameOS.help(open and 'Unlocked. Press ~INPUT_CONTEXT~ to lock' or 'Locked. Press ~INPUT_CONTEXT~ to unlock')
+                                FrameOS.help((open and 'Unlocked. Press ~INPUT_CONTEXT~ to lock' or 'Locked. Press ~INPUT_CONTEXT~ to unlock') .. '    ~INPUT_DETONATE~ for options')
+                                if IsControlJustPressed(0, 47) and FrameOS.openPlaceMenu then FrameOS.openPlaceMenu(id) end
                                 if IsControlJustPressed(0, 38) and not pending then
                                     pending = true
                                     local answer = FrameOS.request('placeDoor', id, not open)

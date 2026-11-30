@@ -471,6 +471,21 @@ r = ask(5, 'placeKey', 'motel1', 'take', 'license:fff')
 check(r.result.ok and FrameOS.placeInfo(6).motel1.state == 'taken', 'keys: the owner takes the key back')
 r = ask(6, 'storageMove', 'stash', 'motel1', 'in', 'burger', 1)
 check(r.result.ok == false, 'keys: ... and the stash is closed to them again')
+-- /givekeys <id> and /takekeys <id>
+r = ask(5, 'placeKey', 'motel1', 'give', 6)
+check(r.result.ok and FrameOS.placeInfo(6).motel1.state == 'key', 'keys: /givekeys with a player id')
+r = ask(5, 'placeKey', 'motel1', 'give', 99)
+check(r.result.ok == false, 'keys: an id with nobody behind it is refused')
+r = ask(5, 'placeKey', 'motel1', 'take', 6)
+check(r.result.ok and FrameOS.placeInfo(6).motel1.state == 'taken', 'keys: /takekeys with a player id')
+spots[6] = { x = rooms.x + 50, y = rooms.y, z = rooms.z }
+r = ask(5, 'placeKey', 'motel1', 'give', 6)
+check(r.result.ok == false, 'keys: a player far away cannot be given a key')
+spots[6] = nil
+standAt({ x = rooms.x + 500, y = rooms.y, z = rooms.z })
+r = ask(5, 'placeKey', 'motel1', 'give', 6)
+check(r.result.ok == false, 'keys: you must be at the place to give a key')
+standAt(rooms)
 
 -- rent comes out of the bank by itself, a week at a time
 p5.places.motel1.paidUntil = os.time() - 10
