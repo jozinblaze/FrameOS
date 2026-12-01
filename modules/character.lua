@@ -35,27 +35,56 @@ local function inOrder(parts)
     return list
 end
 
+-- right after the ped changes the game can say a slot has 0 drawables for a moment (it has not loaded them yet).
+-- the old code then skipped the slot, and you stood there in the default shirt (and a store then saved that).
+-- so: wait a little for the number, and if it still says 0, put the saved clothes on anyway.
+local function waitFor(count, tries)
+    local n = count()
+    while n <= 0 and tries > 0 do
+        Wait(50)
+        tries = tries - 1
+        n = count()
+    end
+    return n
+end
+
 function FrameOS.applyOutfit(ped, outfit)
     for _, part in ipairs(inOrder(outfit.parts)) do
-        local count = GetNumberOfPedDrawableVariations(ped, part.id)
+        local count = waitFor(function() return GetNumberOfPedDrawableVariations(ped, part.id) end, 10)
         if count > 0 then
             local drawable = clamp(part.drawable, 0, count - 1)
             local textures = GetNumberOfPedTextureVariations(ped, part.id, drawable)
             SetPedComponentVariation(ped, part.id, drawable, clamp(part.texture or 0, 0, math.max(0, textures - 1)), 0)
+        else
+            SetPedComponentVariation(ped, part.id, part.drawable, part.texture or 0, 0)   -- not ready: trust what was saved
         end
     end
     for _, prop in ipairs(outfit.props or {}) do
         if prop.drawable < 0 then
             ClearPedProp(ped, prop.id)
         else
-            local count = GetNumberOfPedPropDrawableVariations(ped, prop.id)
+            local count = waitFor(function() return GetNumberOfPedPropDrawableVariations(ped, prop.id) end, 10)
             if count > 0 then
                 local drawable = clamp(prop.drawable, 0, count - 1)
                 local textures = GetNumberOfPedPropTextureVariations(ped, prop.id, drawable)
                 SetPedPropIndex(ped, prop.id, drawable, clamp(prop.texture or 0, 0, math.max(0, textures - 1)), true)
+            else
+                SetPedPropIndex(ped, prop.id, prop.drawable, prop.texture or 0, true)
             end
         end
     end
+end
+
+-- a copy of a saved outfit that can be changed without touching the saved one
+function FrameOS.copyOutfit(outfit)
+    local copy = { parts = {}, props = {} }
+    for _, part in ipairs(outfit and outfit.parts or {}) do
+        copy.parts[#copy.parts + 1] = { id = part.id, drawable = part.drawable, texture = part.texture }
+    end
+    for _, prop in ipairs(outfit and outfit.props or {}) do
+        copy.props[#copy.props + 1] = { id = prop.id, drawable = prop.drawable, texture = prop.texture }
+    end
+    return copy
 end
 
 function FrameOS.readOutfitParts(ped)

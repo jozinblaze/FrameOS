@@ -2,6 +2,13 @@
 
 Newest first. Every entry is one commit and one git tag.
 
+## 1.18.3 - The shirt that reset, and the new shop screen
+- The shirt resetting, found (I think): right after your ped loads (every time the clothing store, barber or wardrobe puts your character back on you) the game can say a clothing slot has 0 drawables for a moment, because it has not loaded them yet. The old code then SKIPPED that slot, so you stood in the default shirt, and a clothing store reads what you look like and saved that, over your real top. It only happened when the timing was unlucky, which is why it was rare and not constant. Now: putting an outfit on waits up to half a second for the number, and if it never comes it puts the saved clothes on anyway. And the clothing store and "save what I am wearing" in the wardrobe no longer read the ped at all: they start from the outfit the server has saved, so a ped that is not finished loading can never be saved over your clothes
+- If a top ever resets again, tell me what you did just before (walked into the store, wore a wardrobe slot, died, joined) and whether the clothes looked wrong on screen at that moment
+- The item shop is now a screen like the trunk: the shop on the left (name and price), your bag on the right (what you carry and the kg), you in the middle with the amount. Up / Down choose, Left / Right the amount (hold Shift for 10), Enter takes it, Backspace leaves. Under the amount: the price for that many, and "You can pay for up to N" / "Your bag takes up to N" / "Weapons are one at a time", which changes with what you pick and with your cash and your bag. Changing the item starts at 1 again. Shift + Enter is gone, there is nothing to hold
+- The server still checks all of it again (amount 1 to 99, price, bag room, you at the shop)
+- tests: shop_test.lua (the screen, amounts, price, both limits and what it says, a weapon, leaving) and the outfit race in clothes_test
+
 ## 1.18.2 - Door prompt fixes
 - Walk-ins: the owner's door prompt (E lock or unlock, G options) did not show when the place's door point sat on the door, which is exactly how Floyd's apartment is set up. The prompt is now there wherever the door point is. Only the bed's own E still wins when you stand on it
 - Motel rooms: the prompt showed but E only worked if you pressed it again and again. The loop that checks the doors slept for 100 ms whenever ANY other room was near, even when you stood at yours, so a short press fell between two checks. It now runs every frame while you are at a door point, whatever else is near

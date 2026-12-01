@@ -44,7 +44,8 @@ function GetOffsetFromEntityInWorldCoords(_, x, y, z) return vec(x, y, z) end
 function CreateCam() return 7 end
 function vector3(x, y, z) return setmetatable({ x = x, y = y, z = z }, { __sub = function(a, b) return vector3(a.x - b.x, a.y - b.y, a.z - b.z) end, __len = function(a) return math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z) end }) end
 function joaat(s) return s end
-function GetNumberOfPedDrawableVariations() return 80 end
+local zeroFor = 0
+function GetNumberOfPedDrawableVariations() if zeroFor > 0 then zeroFor = zeroFor - 1; return 0 end return 80 end
 function GetNumberOfPedTextureVariations() return 4 end
 function GetNumberOfPedPropDrawableVariations() return 20 end
 function GetNumberOfPedPropTextureVariations() return 4 end
@@ -296,6 +297,25 @@ frames(5); tap(E); frames(60)
 check(FrameOS.insideShell == nil, 'a guest can always leave')
 Config.shells.motelroom.rest = nil
 Config.shells.motelroom.model = ''
+
+-- the race that reset a shirt: right after a ped loads the game says 0 drawables for a moment. the saved top must still go on
+do
+    calls = {}
+    zeroFor = 3
+    local co = coroutine.create(function() FrameOS.applyOutfit(100, { parts = { { id = 11, drawable = 33, texture = 2 } }, props = {} }) end)
+    for _ = 1, 20 do if coroutine.status(co) ~= 'dead' then assert(coroutine.resume(co)) end end
+    local top
+    for _, c in ipairs(calls) do if c.name == 'SetPedComponentVariation' and c[2] == 11 then top = c end end
+    check(top and top[3] == 33, 'outfit: a slot that reads 0 drawables for a moment still gets the saved top (33)')
+    calls = {}
+    zeroFor = 1000
+    co = coroutine.create(function() FrameOS.applyOutfit(100, { parts = { { id = 11, drawable = 33, texture = 2 } }, props = {} }) end)
+    for _ = 1, 40 do if coroutine.status(co) ~= 'dead' then assert(coroutine.resume(co)) end end
+    top = nil
+    for _, c in ipairs(calls) do if c.name == 'SetPedComponentVariation' and c[2] == 11 then top = c end end
+    check(top and top[3] == 33, 'outfit: and when the number never comes it trusts the saved one')
+    zeroFor = 0
+end
 
 say(fails == 0 and '\nALL PASSED' or ('\n' .. fails .. ' FAILED'))
 os.exit(fails == 0 and 0 or 1)

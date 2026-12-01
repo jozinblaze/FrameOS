@@ -120,7 +120,9 @@ local function openClothingStore(index)
         SetEntityInvincible(ped, true)
 
         -- what you wear now, changed by the rows. only the slots in Config.clothesSlots are shown.
-        local outfit = FrameOS.readOutfitParts(PlayerPedId())
+        -- it starts from the SAVED outfit, never from what the ped looks like this second: a ped that has not finished
+        -- loading its clothes would show the default shirt, and buying would then save that one over yours.
+        local outfit = FrameOS.copyOutfit(saved.outfit)
         local function slotEntry(slot)
             local list = slot.kind == 'part' and outfit.parts or outfit.props
             local entry = entryOf(list, slot.id)
@@ -353,7 +355,9 @@ local function openWardrobe(kind, ref)
                         name = M.askText('Outfit name', 'Outfit ' .. slot, 20)
                     end
                     if name then
-                        ask('save', slot, { name = name, outfit = FrameOS.readOutfitParts(PlayerPedId()) })
+                        -- what you wear is the saved outfit (the server keeps it), not a reading of the ped at this moment
+                        local wearing = FrameOS.data.character and FrameOS.data.character.outfit
+                        ask('save', slot, { name = name, outfit = wearing and FrameOS.copyOutfit(wearing) or FrameOS.readOutfitParts(PlayerPedId()) })
                     end
                 end })
                 if entry then
